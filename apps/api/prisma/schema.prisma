@@ -1,0 +1,578 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RoleCode {
+  SYSTEM_ADMIN
+  SCHOOL_ADMIN
+  NUTRITIONIST
+  KITCHEN_STAFF
+  TEACHER
+  PARENT
+}
+
+enum AgeGroup {
+  NURSERY
+  KINDERGARTEN_3_4
+  KINDERGARTEN_4_5
+  KINDERGARTEN_5_6
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum MenuStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  ARCHIVED
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  AFTERNOON_SNACK
+  DINNER
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  EXCUSED
+}
+
+enum AllergySeverity {
+  MILD
+  MODERATE
+  SEVERE
+}
+
+model Role {
+  code        RoleCode   @id
+  name        String    @db.VarChar(100)
+  description String    @db.VarChar(500)
+  users       UserRole[]
+
+  @@map("roles")
+}
+
+model School {
+  id            String         @id @default(uuid()) @db.Uuid
+  code          String         @unique @db.VarChar(30)
+  name          String         @db.VarChar(200)
+  address       String?        @db.VarChar(500)
+  phone         String?        @db.VarChar(30)
+  isActive      Boolean        @default(true) @map("is_active")
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  users         User[]
+  academicYears AcademicYear[]
+  classrooms    Classroom[]
+  children      Child[]
+  dishes        Dish[]
+  menus         Menu[]
+  suppliers     Supplier[]
+  auditLogs     AuditLog[]
+
+  @@map("schools")
+}
+
+model User {
+  id              String             @id @default(uuid()) @db.Uuid
+  schoolId        String?            @map("school_id") @db.Uuid
+  email           String             @unique @db.VarChar(254)
+  fullName        String             @map("full_name") @db.VarChar(150)
+  passwordHash    String             @map("password_hash") @db.VarChar(255)
+  phone           String?            @db.VarChar(30)
+  isActive        Boolean            @default(true) @map("is_active")
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  school          School?            @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  roles           UserRole[]
+  teaching        ClassroomTeacher[]
+  guardianLinks   GuardianChild[]
+  createdMenus    Menu[]             @relation("MenuCreator")
+  approvedMenus   Menu[]             @relation("MenuApprover")
+  growthRecords   GrowthRecord[]
+  stockReceipts   StockReceipt[]
+  stockIssues     StockIssue[]
+  auditLogs       AuditLog[]
+
+  @@unique([id, schoolId])
+  @@index([schoolId, isActive])
+  @@map("users")
+}
+
+model UserRole {
+  userId   String   @map("user_id") @db.Uuid
+  roleCode RoleCode @map("role_code")
+  user     User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role     Role     @relation(fields: [roleCode], references: [code], onDelete: Restrict)
+
+  @@id([userId, roleCode])
+  @@index([roleCode])
+  @@map("user_roles")
+}
+
+model AcademicYear {
+  id         String      @id @default(uuid()) @db.Uuid
+  schoolId   String      @map("school_id") @db.Uuid
+  name       String      @db.VarChar(30)
+  startsOn   DateTime    @map("starts_on") @db.Date
+  endsOn     DateTime    @map("ends_on") @db.Date
+  school     School      @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  classrooms Classroom[]
+
+  @@unique([schoolId, name])
+  @@unique([id, schoolId])
+  @@map("academic_years")
+}
+
+model Classroom {
+  id             String             @id @default(uuid()) @db.Uuid
+  schoolId       String             @map("school_id") @db.Uuid
+  academicYearId String             @map("academic_year_id") @db.Uuid
+  code           String             @db.VarChar(30)
+  name           String             @db.VarChar(100)
+  ageGroup       AgeGroup           @map("age_group")
+  capacity       Int                @default(30)
+  school         School             @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  academicYear   AcademicYear       @relation(fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  teachers       ClassroomTeacher[]
+  enrollments    Enrollment[]
+  menuLinks      MenuClassroom[]
+  attendance     Attendance[]
+
+  @@unique([schoolId, academicYearId, code])
+  @@unique([id, schoolId])
+  @@unique([id, schoolId, ageGroup])
+  @@index([academicYearId, schoolId])
+  @@map("classrooms")
+}
+
+model ClassroomTeacher {
+  classroomId String    @map("classroom_id") @db.Uuid
+  teacherId   String    @map("teacher_id") @db.Uuid
+  schoolId    String    @map("school_id") @db.Uuid
+  isLead      Boolean   @default(false) @map("is_lead")
+  classroom   Classroom @relation(fields: [classroomId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  teacher     User      @relation(fields: [teacherId, schoolId], references: [id, schoolId], onDelete: Restrict)
+
+  @@id([classroomId, teacherId])
+  @@index([teacherId, schoolId])
+  @@map("classroom_teachers")
+}
+
+model Child {
+  id             String         @id @default(uuid()) @db.Uuid
+  schoolId       String         @map("school_id") @db.Uuid
+  code           String         @db.VarChar(30)
+  fullName       String         @map("full_name") @db.VarChar(150)
+  dateOfBirth    DateTime       @map("date_of_birth") @db.Date
+  gender         Gender
+  medicalNotes   String?        @map("medical_notes") @db.Text
+  isActive       Boolean        @default(true) @map("is_active")
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  school         School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  enrollments    Enrollment[]
+  guardians      GuardianChild[]
+  allergies      ChildAllergen[]
+  attendance     Attendance[]
+  mealRecords    MealRecord[]
+  growthRecords  GrowthRecord[]
+
+  @@unique([schoolId, code])
+  @@unique([id, schoolId])
+  @@index([schoolId, isActive])
+  @@map("children")
+}
+
+model Enrollment {
+  id          String    @id @default(uuid()) @db.Uuid
+  schoolId    String    @map("school_id") @db.Uuid
+  childId     String    @map("child_id") @db.Uuid
+  classroomId String    @map("classroom_id") @db.Uuid
+  startsOn    DateTime  @map("starts_on") @db.Date
+  endsOn      DateTime? @map("ends_on") @db.Date
+  child       Child     @relation(fields: [childId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  classroom   Classroom @relation(fields: [classroomId, schoolId], references: [id, schoolId], onDelete: Restrict)
+
+  @@unique([childId, classroomId, startsOn])
+  @@index([classroomId, schoolId])
+  @@index([childId, schoolId])
+  @@map("enrollments")
+}
+
+model GuardianChild {
+  guardianId     String     @map("guardian_id") @db.Uuid
+  childId        String     @map("child_id") @db.Uuid
+  schoolId       String     @map("school_id") @db.Uuid
+  relationship   String     @db.VarChar(50)
+  isPrimary      Boolean    @default(false) @map("is_primary")
+  guardian       User       @relation(fields: [guardianId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  child          Child      @relation(fields: [childId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  feedback       Feedback[]
+
+  @@id([guardianId, childId])
+  @@unique([guardianId, childId, schoolId])
+  @@index([childId, schoolId])
+  @@map("guardian_children")
+}
+
+model Allergen {
+  id          String               @id @default(uuid()) @db.Uuid
+  code        String               @unique @db.VarChar(30)
+  name        String               @db.VarChar(100)
+  children    ChildAllergen[]
+  ingredients IngredientAllergen[]
+
+  @@map("allergens")
+}
+
+model ChildAllergen {
+  childId   String          @map("child_id") @db.Uuid
+  allergenId String         @map("allergen_id") @db.Uuid
+  severity  AllergySeverity
+  notes     String?         @db.Text
+  child     Child           @relation(fields: [childId], references: [id], onDelete: Restrict)
+  allergen  Allergen        @relation(fields: [allergenId], references: [id], onDelete: Restrict)
+
+  @@id([childId, allergenId])
+  @@index([allergenId])
+  @@map("child_allergens")
+}
+
+model Ingredient {
+  id             String               @id @default(uuid()) @db.Uuid
+  code           String               @unique @db.VarChar(30)
+  name           String               @db.VarChar(150)
+  energyKcal     Decimal              @map("energy_kcal") @db.Decimal(10, 2)
+  proteinGrams   Decimal              @map("protein_grams") @db.Decimal(10, 3)
+  fatGrams       Decimal              @map("fat_grams") @db.Decimal(10, 3)
+  carbGrams      Decimal              @map("carb_grams") @db.Decimal(10, 3)
+  fiberGrams     Decimal              @default(0) @map("fiber_grams") @db.Decimal(10, 3)
+  calciumMg      Decimal              @default(0) @map("calcium_mg") @db.Decimal(10, 3)
+  ironMg         Decimal              @default(0) @map("iron_mg") @db.Decimal(10, 3)
+  edibleRatio    Decimal              @default(1) @map("edible_ratio") @db.Decimal(5, 4)
+  isActive       Boolean              @default(true) @map("is_active")
+  allergens      IngredientAllergen[]
+  dishIngredients DishIngredient[]
+  receiptItems   StockReceiptItem[]
+  issueItems     StockIssueItem[]
+
+  @@map("ingredients")
+}
+
+model IngredientAllergen {
+  ingredientId String     @map("ingredient_id") @db.Uuid
+  allergenId   String     @map("allergen_id") @db.Uuid
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  allergen     Allergen   @relation(fields: [allergenId], references: [id], onDelete: Restrict)
+
+  @@id([ingredientId, allergenId])
+  @@index([allergenId])
+  @@map("ingredient_allergens")
+}
+
+model Dish {
+  id           String           @id @default(uuid()) @db.Uuid
+  schoolId     String           @map("school_id") @db.Uuid
+  code         String           @db.VarChar(30)
+  name         String           @db.VarChar(150)
+  yieldGrams   Decimal          @map("yield_grams") @db.Decimal(12, 3)
+  instructions String?          @db.Text
+  isActive     Boolean          @default(true) @map("is_active")
+  school       School           @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  ingredients  DishIngredient[]
+  menuDishes   MenuDish[]
+
+  @@unique([schoolId, code])
+  @@unique([id, schoolId])
+  @@map("dishes")
+}
+
+model DishIngredient {
+  dishId        String     @map("dish_id") @db.Uuid
+  ingredientId  String     @map("ingredient_id") @db.Uuid
+  quantityGrams Decimal    @map("quantity_grams") @db.Decimal(12, 3)
+  dish          Dish       @relation(fields: [dishId], references: [id], onDelete: Restrict)
+  ingredient    Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+
+  @@id([dishId, ingredientId])
+  @@index([ingredientId])
+  @@map("dish_ingredients")
+}
+
+model NutritionStandard {
+  id             String   @id @default(uuid()) @db.Uuid
+  code           String   @unique @db.VarChar(40)
+  name           String   @db.VarChar(150)
+  ageGroup       AgeGroup @map("age_group")
+  effectiveFrom  DateTime @map("effective_from") @db.Date
+  energyMinKcal  Decimal  @map("energy_min_kcal") @db.Decimal(10, 2)
+  energyMaxKcal  Decimal  @map("energy_max_kcal") @db.Decimal(10, 2)
+  proteinMinGrams Decimal @map("protein_min_grams") @db.Decimal(10, 3)
+  fatMinGrams    Decimal  @map("fat_min_grams") @db.Decimal(10, 3)
+  carbMinGrams   Decimal  @map("carb_min_grams") @db.Decimal(10, 3)
+  source         String   @db.VarChar(500)
+
+  @@unique([ageGroup, effectiveFrom])
+  @@map("nutrition_standards")
+}
+
+model Menu {
+  id           String       @id @default(uuid()) @db.Uuid
+  schoolId     String       @map("school_id") @db.Uuid
+  serviceDate  DateTime     @map("service_date") @db.Date
+  ageGroup     AgeGroup     @map("age_group")
+  status       MenuStatus   @default(DRAFT)
+  createdById  String       @map("created_by_id") @db.Uuid
+  approvedById String?      @map("approved_by_id") @db.Uuid
+  approvedAt   DateTime?    @map("approved_at") @db.Timestamptz(3)
+  notes        String?      @db.Text
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  school       School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy    User         @relation("MenuCreator", fields: [createdById, schoolId], references: [id, schoolId], onDelete: Restrict)
+  approvedBy   User?        @relation("MenuApprover", fields: [approvedById, schoolId], references: [id, schoolId], onDelete: Restrict)
+  meals        MenuMeal[]
+  classrooms   MenuClassroom[]
+  stockIssues  StockIssue[]
+  feedback     Feedback[]
+
+  @@unique([schoolId, serviceDate, ageGroup])
+  @@unique([id, schoolId])
+  @@unique([id, schoolId, ageGroup])
+  @@index([createdById, schoolId])
+  @@index([approvedById, schoolId])
+  @@index([schoolId, status, serviceDate])
+  @@map("menus")
+}
+
+model MenuMeal {
+  id        String       @id @default(uuid()) @db.Uuid
+  menuId    String       @map("menu_id") @db.Uuid
+  schoolId  String       @map("school_id") @db.Uuid
+  mealType  MealType     @map("meal_type")
+  servingAt String?      @map("serving_at") @db.VarChar(5)
+  menu      Menu         @relation(fields: [menuId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  dishes    MenuDish[]
+  records   MealRecord[]
+
+  @@unique([menuId, mealType])
+  @@unique([id, schoolId])
+  @@map("menu_meals")
+}
+
+model MenuDish {
+  menuMealId   String   @map("menu_meal_id") @db.Uuid
+  dishId       String   @map("dish_id") @db.Uuid
+  schoolId     String   @map("school_id") @db.Uuid
+  portionFactor Decimal @default(1) @map("portion_factor") @db.Decimal(8, 3)
+  meal         MenuMeal @relation(fields: [menuMealId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  dish         Dish     @relation(fields: [dishId, schoolId], references: [id, schoolId], onDelete: Restrict)
+
+  @@id([menuMealId, dishId])
+  @@index([dishId, schoolId])
+  @@map("menu_dishes")
+}
+
+model MenuClassroom {
+  menuId      String    @map("menu_id") @db.Uuid
+  classroomId String    @map("classroom_id") @db.Uuid
+  schoolId    String    @map("school_id") @db.Uuid
+  ageGroup    AgeGroup  @map("age_group")
+  menu        Menu      @relation(fields: [menuId, schoolId, ageGroup], references: [id, schoolId, ageGroup], onDelete: Restrict)
+  classroom   Classroom @relation(fields: [classroomId, schoolId, ageGroup], references: [id, schoolId, ageGroup], onDelete: Restrict)
+
+  @@id([menuId, classroomId])
+  @@index([classroomId, schoolId, ageGroup])
+  @@map("menu_classrooms")
+}
+
+model Attendance {
+  id             String           @id @default(uuid()) @db.Uuid
+  schoolId       String           @map("school_id") @db.Uuid
+  childId        String           @map("child_id") @db.Uuid
+  classroomId    String           @map("classroom_id") @db.Uuid
+  attendanceDate DateTime         @map("attendance_date") @db.Date
+  status         AttendanceStatus
+  notes          String?          @db.Text
+  child          Child            @relation(fields: [childId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  classroom      Classroom        @relation(fields: [classroomId, schoolId], references: [id, schoolId], onDelete: Restrict)
+
+  @@unique([childId, attendanceDate])
+  @@index([classroomId, attendanceDate])
+  @@index([childId, schoolId])
+  @@map("attendance")
+}
+
+model MealRecord {
+  id              String   @id @default(uuid()) @db.Uuid
+  schoolId        String   @map("school_id") @db.Uuid
+  childId         String   @map("child_id") @db.Uuid
+  menuMealId      String   @map("menu_meal_id") @db.Uuid
+  consumedPercent Decimal  @map("consumed_percent") @db.Decimal(5, 2)
+  notes           String?  @db.Text
+  child           Child    @relation(fields: [childId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  meal            MenuMeal @relation(fields: [menuMealId, schoolId], references: [id, schoolId], onDelete: Restrict)
+
+  @@unique([childId, menuMealId])
+  @@index([menuMealId, schoolId])
+  @@index([childId, schoolId])
+  @@map("meal_records")
+}
+
+model GrowthRecord {
+  id           String   @id @default(uuid()) @db.Uuid
+  schoolId     String   @map("school_id") @db.Uuid
+  childId      String   @map("child_id") @db.Uuid
+  measuredById String   @map("measured_by_id") @db.Uuid
+  measuredOn   DateTime @map("measured_on") @db.Date
+  weightKg     Decimal  @map("weight_kg") @db.Decimal(6, 2)
+  heightCm     Decimal  @map("height_cm") @db.Decimal(6, 2)
+  notes        String?  @db.Text
+  child        Child    @relation(fields: [childId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  measuredBy   User     @relation(fields: [measuredById, schoolId], references: [id, schoolId], onDelete: Restrict)
+
+  @@unique([childId, measuredOn])
+  @@index([measuredById, schoolId])
+  @@map("growth_records")
+}
+
+model Supplier {
+  id           String         @id @default(uuid()) @db.Uuid
+  schoolId     String         @map("school_id") @db.Uuid
+  code         String         @db.VarChar(30)
+  name         String         @db.VarChar(150)
+  contactName  String?        @map("contact_name") @db.VarChar(100)
+  phone        String?        @db.VarChar(30)
+  address      String?        @db.VarChar(500)
+  isActive     Boolean        @default(true) @map("is_active")
+  school       School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  receipts     StockReceipt[]
+
+  @@unique([schoolId, code])
+  @@unique([id, schoolId])
+  @@map("suppliers")
+}
+
+model StockReceipt {
+  id           String             @id @default(uuid()) @db.Uuid
+  schoolId     String             @map("school_id") @db.Uuid
+  code         String             @db.VarChar(40)
+  supplierId   String             @map("supplier_id") @db.Uuid
+  receivedById String             @map("received_by_id") @db.Uuid
+  receivedAt   DateTime           @map("received_at") @db.Timestamptz(3)
+  notes        String?            @db.Text
+  supplier     Supplier           @relation(fields: [supplierId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  receivedBy   User               @relation(fields: [receivedById, schoolId], references: [id, schoolId], onDelete: Restrict)
+  items        StockReceiptItem[]
+
+  @@unique([schoolId, code])
+  @@unique([id, schoolId])
+  @@index([supplierId, schoolId])
+  @@index([receivedById, schoolId])
+  @@map("stock_receipts")
+}
+
+model StockReceiptItem {
+  id             String           @id @default(uuid()) @db.Uuid
+  stockReceiptId String           @map("stock_receipt_id") @db.Uuid
+  schoolId       String           @map("school_id") @db.Uuid
+  ingredientId   String           @map("ingredient_id") @db.Uuid
+  batchCode      String           @map("batch_code") @db.VarChar(50)
+  quantityGrams  Decimal          @map("quantity_grams") @db.Decimal(14, 3)
+  unitPricePerKg Decimal          @map("unit_price_per_kg") @db.Decimal(14, 2)
+  expiresOn      DateTime         @map("expires_on") @db.Date
+  receipt        StockReceipt     @relation(fields: [stockReceiptId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  ingredient     Ingredient       @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  issueItems     StockIssueItem[]
+
+  @@unique([stockReceiptId, ingredientId, batchCode])
+  @@unique([id, schoolId, ingredientId])
+  @@index([ingredientId, expiresOn])
+  @@map("stock_receipt_items")
+}
+
+model StockIssue {
+  id         String           @id @default(uuid()) @db.Uuid
+  schoolId   String           @map("school_id") @db.Uuid
+  code       String           @db.VarChar(40)
+  issuedById String           @map("issued_by_id") @db.Uuid
+  menuId     String?          @map("menu_id") @db.Uuid
+  issuedAt   DateTime         @map("issued_at") @db.Timestamptz(3)
+  notes      String?          @db.Text
+  issuedBy   User             @relation(fields: [issuedById, schoolId], references: [id, schoolId], onDelete: Restrict)
+  menu       Menu?            @relation(fields: [menuId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  items      StockIssueItem[]
+
+  @@unique([schoolId, code])
+  @@unique([id, schoolId])
+  @@index([issuedById, schoolId])
+  @@index([menuId, schoolId])
+  @@map("stock_issues")
+}
+
+model StockIssueItem {
+  id             String           @id @default(uuid()) @db.Uuid
+  stockIssueId   String           @map("stock_issue_id") @db.Uuid
+  schoolId       String           @map("school_id") @db.Uuid
+  ingredientId   String           @map("ingredient_id") @db.Uuid
+  receiptItemId  String           @map("receipt_item_id") @db.Uuid
+  quantityGrams  Decimal          @map("quantity_grams") @db.Decimal(14, 3)
+  issue          StockIssue       @relation(fields: [stockIssueId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  ingredient     Ingredient       @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  receiptItem    StockReceiptItem @relation(fields: [receiptItemId, schoolId, ingredientId], references: [id, schoolId, ingredientId], onDelete: Restrict)
+
+  @@unique([stockIssueId, receiptItemId])
+  @@index([receiptItemId, schoolId, ingredientId])
+  @@index([ingredientId])
+  @@map("stock_issue_items")
+}
+
+model Feedback {
+  id         String        @id @default(uuid()) @db.Uuid
+  schoolId   String        @map("school_id") @db.Uuid
+  guardianId String        @map("guardian_id") @db.Uuid
+  childId    String        @map("child_id") @db.Uuid
+  menuId     String        @map("menu_id") @db.Uuid
+  rating     Int
+  comment    String?       @db.Text
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  guardianChild GuardianChild @relation(fields: [guardianId, childId, schoolId], references: [guardianId, childId, schoolId], onDelete: Restrict)
+  menu       Menu          @relation(fields: [menuId, schoolId], references: [id, schoolId], onDelete: Restrict)
+
+  @@unique([guardianId, childId, menuId])
+  @@index([menuId, schoolId])
+  @@map("feedback")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  schoolId   String?  @map("school_id") @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String   @db.VarChar(100)
+  entityType String   @map("entity_type") @db.VarChar(100)
+  entityId   String?  @map("entity_id") @db.Uuid
+  details    Json?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  school     School?  @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([schoolId, createdAt])
+  @@index([actorId])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}

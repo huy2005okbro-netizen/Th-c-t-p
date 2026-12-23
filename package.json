@@ -3,17 +3,30 @@
   "version": "0.1.0",
   "private": true,
   "workspaces": ["apps/*"],
-  "engines": { "node": ">=22.0.0", "npm": ">=10" },
+  "engines": { "node": ">=22.12.0", "npm": ">=10" },
   "scripts": {
     "dev": "concurrently --kill-others --names API,WEB --prefix-colors cyan,green \"npm run dev -w @nutrinest/api\" \"npm run dev -w @nutrinest/web\"",
     "build": "npm run build -w @nutrinest/api && npm run build -w @nutrinest/web",
     "typecheck": "npm run typecheck --workspaces",
     "start": "concurrently --kill-others --names API,WEB --prefix-colors cyan,green \"npm run start -w @nutrinest/api\" \"npm run start -w @nutrinest/web\"",
     "test:smoke": "node scripts/smoke.mjs",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "db:setup": "npm run db:setup -w @nutrinest/api",
+    "db:generate": "npm run db:generate -w @nutrinest/api",
+    "db:migrate": "npm run db:migrate -w @nutrinest/api",
+    "db:seed": "npm run db:seed -w @nutrinest/api",
+    "db:status": "npm run db:status -w @nutrinest/api",
+    "db:validate": "npm run db:validate -w @nutrinest/api",
+    "db:erd": "node scripts/generate-erd.mjs",
+    "test:database": "npm run test:database -w @nutrinest/api",
+    "check:secrets": "node scripts/check-secrets.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "concurrently": "^9.2.1"
+  },
+  "overrides": {
+    "effect": "3.22.6",
+    "mysql2": "3.27.0"
   }
 }
