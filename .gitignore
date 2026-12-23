@@ -1,0 +1,26 @@
+# Dependencies and generated output
+node_modules/
+.next/
+dist/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local configuration; examples stay in Git
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Logs and browser test artifacts
+*.log
+playwright-report/
+test-results/
+artifacts/
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
