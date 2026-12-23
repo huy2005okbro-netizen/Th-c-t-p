@@ -151,7 +151,9 @@ NutriNest/
 │       ├── next.config.ts
 │       ├── postcss.config.mjs
 │       └── package.json
-├── docs/BUOI-1.md           # Báo cáo kết quả kiểm thử
+├── docs/
+│   ├── BUOI-1.md            # Báo cáo kết quả kiểm thử
+│   └── minh-chung/          # Ảnh minh chứng đã chọn để đưa lên GitHub
 ├── scripts/smoke.mjs
 ├── tests/dashboard.spec.ts
 ├── playwright.config.ts
@@ -170,6 +172,15 @@ NutriNest/
 4. Mở **http://localhost:3001/api/health** ở tab khác, chụp phản hồi JSON.
 5. Chụp terminal có kết quả `npm run build`, `npm run test:smoke`, `npm run test:browser` để minh chứng build và kết nối.
 6. Có thể dùng ảnh tự động trong `artifacts/nutrinest-desktop.png` và `artifacts/nutrinest-mobile.png` sau khi chạy browser test.
+
+Ảnh minh chứng Buổi 1 đã lưu cùng mã nguồn: [giao diện máy tính](docs/minh-chung/giao-dien-may-tinh.png), [giao diện điện thoại](docs/minh-chung/giao-dien-dien-thoai.png), [trạng thái mất kết nối](docs/minh-chung/trang-thai-mat-ket-noi.png). Xem [báo cáo kiểm thử chi tiết](docs/BUOI-1.md).
+
+## Cập nhật mã nguồn lên GitHub
+
+- Đưa lên Git: mã nguồn Web và Backend, cấu hình dự án, `package-lock.json`, tệp `.env.example`, bài kiểm thử, README, báo cáo và ảnh minh chứng đã chọn.
+- Giữ trên máy: `.env`, `.env.local`, `node_modules`, `.next`, `dist`, nhật ký và kết quả kiểm thử tự sinh. Các tệp này đã được cấu hình bỏ qua trong `.gitignore`.
+- Viết thông điệp commit mới và nội dung báo cáo bằng tiếng Việt; giữ nguyên tên lệnh, tên thư viện và định danh kỹ thuật.
+- Kiểm tra phần thay đổi trước khi commit; nếu có thay đổi mã nguồn, chạy lại các kiểm tra phù hợp rồi đẩy lên nhánh `codex/buoi-1`. Giữ nguyên các commit đã đẩy trước đó.
 
 ## Xử lý lỗi thường gặp
 

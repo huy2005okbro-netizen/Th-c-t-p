@@ -8,7 +8,8 @@ Ngày kiểm tra: **23/12/2026**. Workspace: `D:\NutriNest`.
 - Thư mục ban đầu chỉ có `.git`; chưa có commit, mã nguồn hay remote. Repository GitHub được cung cấp cũng chưa có ref/nhánh/commit tại thời điểm kiểm tra bằng `git ls-remote` và `git fetch`.
 - Giữ nguyên `.git` hiện có, không tạo lại, không reset hoặc ghi đè lịch sử.
 - Thêm remote `origin`: `https://github.com/huy2005okbro-netizen/Th-c-t-p.git`; làm việc trên nhánh `codex/buoi-1`.
-- `.env`, thư viện, sản phẩm build và ảnh kiểm thử được bỏ qua trong Git; chỉ đưa tệp môi trường mẫu và lockfile vào mã nguồn.
+- `.env`, thư viện, sản phẩm build và ảnh kiểm thử tự sinh trong `artifacts/` được bỏ qua trong Git. Tệp môi trường mẫu, lockfile và ảnh minh chứng đã chọn trong `docs/minh-chung/` được lưu cùng mã nguồn.
+- Mã nguồn: [GitHub — nhánh codex/buoi-1](https://github.com/huy2005okbro-netizen/Th-c-t-p/tree/codex/buoi-1). Các commit mới và tài liệu báo cáo dùng tiếng Việt; giữ nguyên lịch sử đã đẩy.
 
 ## Hạng mục đã hoàn thành
 
@@ -74,6 +75,16 @@ Kết nối ban đầu bị chặn khi tiến trình server chạy trong sandbox
 - `artifacts/nutrinest-desktop.png` — dashboard thành công.
 - `artifacts/nutrinest-mobile.png` — giao diện điện thoại.
 - `artifacts/nutrinest-offline.png` — trạng thái chưa kết nối.
+
+Bản ảnh đã chọn để xem trực tiếp trên GitHub:
+
+| Minh chứng | Ảnh |
+| --- | --- |
+| Máy tính: kết nối API thành công và hiển thị JSON thực tế | [Xem ảnh](minh-chung/giao-dien-may-tinh.png) |
+| Điện thoại: giao diện thu gọn và kết nối API | [Xem ảnh](minh-chung/giao-dien-dien-thoai.png) |
+| Mất kết nối: tình huống lỗi mạng được mô phỏng trong kiểm thử | [Xem ảnh](minh-chung/trang-thai-mat-ket-noi.png) |
+
+![Giao diện NutriNest trên máy tính khi kết nối API thành công](minh-chung/giao-dien-may-tinh.png)
 
 ## Mở Web và chụp báo cáo
 
