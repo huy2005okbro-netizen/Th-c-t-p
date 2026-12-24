@@ -1,6 +1,6 @@
 # Quy tắc làm việc với NutriNest
 
-- Nhánh chính duy nhất là `main`. Tiếp tục mọi công việc, commit và push lên `main`; không tự tạo nhánh theo buổi như `codex/buoi-4`, `codex/buoi-5` hoặc nhánh mới tương tự. `main` là nhánh cần dùng làm mặc định trên GitHub.
+- Nhánh chính duy nhất là `main`, đã được xác minh là nhánh mặc định trên GitHub. Tiếp tục mọi công việc, commit và push lên `main`; không tự tạo nhánh theo buổi như `codex/buoi-4`, `codex/buoi-5` hoặc nhánh mới tương tự.
 - Tự tạo commit tiếng Việt và push ở từng mốc hoàn chỉnh đã kiểm thử; không cần đợi kết thúc buổi hoặc hỏi lại cho các mốc đã được giao. Kiểm tra thay đổi và quét bí mật trước commit/push. Khi push bị chặn do xác thực, giữ commit cục bộ, báo rõ và tiếp tục push sau khi kết nối được khôi phục.
 - Giữ nguyên dữ liệu và lịch sử Git. Không force push, reset để bỏ commit, reset database hoặc ghi đè công việc chưa gộp.
 - Khi gộp nhánh, xác nhận toàn bộ commit nguồn đã nằm trong nhánh chính. Chỉ xóa nhánh nguồn sau khi kiểm thử và push thành công, đồng thời xác minh remote chứa commit đã gộp.

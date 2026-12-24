@@ -1,6 +1,6 @@
 # Hợp nhất NutriNest vào main
 
-Ngày thực hiện: 25/12/2026 (giờ Việt Nam; phiên kiểm thử bắt đầu 24/12 UTC). Người dùng yêu cầu chỉ dùng một nhánh chính `main`, tự commit tiếng Việt và push theo từng mốc đã kiểm thử, không chờ hết buổi.
+Ngày thực hiện: 24/12/2026. Người dùng yêu cầu chỉ dùng một nhánh chính `main`, tự commit tiếng Việt và push theo từng mốc đã kiểm thử, không chờ hết buổi.
 
 ## Nội dung hợp nhất
 
@@ -34,3 +34,7 @@ Ngày thực hiện: 25/12/2026 (giờ Việt Nam; phiên kiểm thử bắt đ�
 Push `main` bằng quyền sẵn có, đặt `main` làm mặc định GitHub, xác minh commit remote khớp local và toàn bộ commit nguồn là tổ tiên của `main`. Chỉ sau khi đủ các điều kiện này mới xóa các nhánh cũ đã gộp; lịch sử vẫn được giữ trên `main`.
 
 Các mốc tiếp theo thực hiện trực tiếp trên `main`: hoàn thiện thay đổi, chạy kiểm tra phù hợp, quét bí mật, commit tiếng Việt và push. Nếu có lỗi xác thực hoặc remote thay đổi đồng thời, giữ commit an toàn trên máy và xử lý trước khi dọn nhánh; không force push.
+
+Đã push commit hợp nhất **`7109d32`**, đặt mặc định GitHub thành **`main`** bằng API và xác minh remote HEAD trỏ đúng commit. Sau khi xác nhận mọi commit nguồn là tổ tiên của `main`, đã xóa `codex/buoi-1`, `codex/buoi-3` trên remote và dọn ba nhánh cũ cục bộ, gồm `codex/buoi-5` chưa từng được push riêng. Repository hiện chỉ còn nhánh `main`; toàn bộ lịch sử được giữ nguyên.
+
+[Minh chứng nhánh mặc định và dọn nhánh](minh-chung/main/github.json) ghi nhận trạng thái tại commit hợp nhất; commit tài liệu xác nhận được tạo và push tiếp theo trên chính `main`.

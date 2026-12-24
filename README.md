@@ -315,7 +315,7 @@ NutriNest/
 - Giữ trên máy: `.env`, `.env.local`, `node_modules`, `.next`, `dist`, Prisma Client tự sinh, bản sao lưu database, nhật ký và kết quả kiểm thử tự sinh. Các tệp này đã được cấu hình bỏ qua trong `.gitignore`; các tệp SQL migration vẫn được đưa vào Git.
 - Viết thông điệp commit mới và nội dung báo cáo bằng tiếng Việt; giữ nguyên tên lệnh, tên thư viện và định danh kỹ thuật.
 - Sau khi staging, chạy `npm run check:secrets` để kiểm tra tệp được theo dõi và nội dung staging có chứa mật khẩu PostgreSQL/mật khẩu mẫu trong `.env` cục bộ hay không. Đây là kiểm tra theo cấu hình cục bộ, không thay thế công cụ quét mọi loại bí mật.
-- Nhánh chính duy nhất là **`main`**, bao gồm công việc Buổi 1, Buổi 3 và Buổi 5. Các buổi tiếp theo tiếp tục commit/push trên `main`, không tự tạo nhánh theo buổi mới. Đặt `main` làm nhánh mặc định GitHub và xác minh sau khi cập nhật. Quy tắc được lưu tại [AGENTS.md](AGENTS.md).
+- Nhánh chính duy nhất là **`main`**, bao gồm công việc Buổi 1, Buổi 3 và Buổi 5; đã push và xác minh là nhánh mặc định GitHub. Các buổi tiếp theo tiếp tục commit/push trên `main`, không tự tạo nhánh theo buổi mới. Quy tắc được lưu tại [AGENTS.md](AGENTS.md).
 - Tự tạo commit tiếng Việt và push sau từng mốc hoàn chỉnh đã kiểm thử, không chờ hết buổi hoặc hỏi lại cho các mốc đã được giao. Giữ nguyên lịch sử, không force push hoặc reset để bỏ commit.
 - Chỉ xóa nhánh nguồn sau khi kiểm thử, push thành công và xác minh remote chứa toàn bộ commit nguồn. Nếu thiếu xác thực GitHub, giữ nhánh nguồn và báo phần push chưa hoàn tất.
 - Xem [báo cáo gộp Buổi 3](docs/GOP-BUOI-3.md) về các commit, phạm vi kiểm thử và việc giữ nguyên database đã có migration Buổi 5.

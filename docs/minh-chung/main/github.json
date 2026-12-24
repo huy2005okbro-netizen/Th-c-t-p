@@ -1,0 +1,30 @@
+{
+  "verifiedAt": "2026-12-24T16:13:38.913Z",
+  "repository": "https://github.com/huy2005okbro-netizen/Th-c-t-p",
+  "defaultBranch": "main",
+  "mergedCodeCommit": "7109d32c3069b6b2e2eafa240a48963105e0f6e5",
+  "remoteHeadAtVerification": "7109d32c3069b6b2e2eafa240a48963105e0f6e5",
+  "remoteBranches": [
+    "main"
+  ],
+  "localBranches": [
+    "main"
+  ],
+  "mergedSourceCommits": [
+    "7d9e500",
+    "c523bc9",
+    "d4a73e4",
+    "3acb338"
+  ],
+  "allSourceCommitsReachable": true,
+  "oldRemoteBranchesRemoved": [
+    "codex/buoi-1",
+    "codex/buoi-3"
+  ],
+  "oldLocalBranchesRemoved": [
+    "codex/buoi-1",
+    "codex/buoi-3",
+    "codex/buoi-5"
+  ],
+  "forcePushUsed": false
+}
