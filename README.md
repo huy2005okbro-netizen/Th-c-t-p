@@ -1,6 +1,6 @@
 # NutriNest 🌱
 
-Hệ thống quản lý khẩu phần ăn trẻ mầm non. **Buổi 1** xây dựng nền tảng Web ↔ Backend và kiểm tra kết nối thực tế.
+Hệ thống quản lý khẩu phần ăn trẻ mầm non. **Buổi 1** xây dựng nền tảng Web ↔ Backend; **Buổi 3** bổ sung PostgreSQL, Prisma, migration, dữ liệu mẫu cho sáu vai trò và ERD. Bản cập nhật ngày 24/12/2026 đã đối chiếu phần dữ liệu với `Dac_ta_chi_tiet_NutriNest.docx` phiên bản 2.0.
 
 Web tiếng Việt, giao diện xanh lá và kem, hỗ trợ máy tính và điện thoại. Dashboard gọi trực tiếp API từ trình duyệt, hiển thị trạng thái, thời gian phản hồi, thời điểm kiểm tra và JSON thực tế. Tự kiểm tra mỗi 30 giây, có nút thử lại và thời gian chờ 5 giây. Khi API lỗi, giao diện hiển thị lỗi và không dùng dữ liệu giả.
 
@@ -8,14 +8,17 @@ Web tiếng Việt, giao diện xanh lá và kem, hỗ trợ máy tính và đi�
 
 - Web: Next.js 16, React 19, TypeScript, Tailwind CSS 4 — **http://localhost:3000**.
 - Backend: NestJS 11, TypeScript — **http://localhost:3001**.
+- Database: PostgreSQL 17, Prisma ORM 7 — **localhost:5432**, database **nutrinest**.
 - API: **GET http://localhost:3001/api/health**.
 - npm workspaces: cài thư viện một lần tại thư mục gốc; phiên bản chính xác được lưu trong `package-lock.json`.
 - Backend biên dịch bằng `tsc`; `tsc-watch` tự biên dịch và khởi động lại khi sửa mã. Không cần cài Nest CLI toàn cục.
-- Chưa triển khai PostgreSQL, đăng nhập, quản lý trẻ, lớp, thực đơn và tính khẩu phần. Các mục nghiệp vụ được ghi “Sắp có” và vô hiệu hóa.
+- Schema hiện có **68 bảng nghiệp vụ, 186 khóa ngoại, 24 enum**, sáu migration và dữ liệu mẫu. Có phiên bản nguyên liệu/công thức/thực đơn, suất riêng, điểm danh theo bữa, báo nghỉ/chốt suất, dự trù, kho, bếp, kiểm thực/lưu mẫu và thông báo.
+- Chưa triển khai đăng nhập, ACL của API nghiệp vụ, màn hình CRUD, bộ tính khẩu phần hoàn chỉnh hoặc React Native. Các hàm Decimal chỉ là nền tính toán; các mục nghiệp vụ trên Web vẫn ghi “Sắp có”.
+- Tài liệu hiện hành: [báo cáo đối chiếu Buổi 3](docs/BUOI-3-DOI-CHIEU.md), [FR01–FR15 và AT01–AT09](docs/database/DOI-CHIEU-DAC-TA.md), [ERD](docs/database/ERD.md), [ERD dạng SVG](docs/database/nutrinest-erd.svg), [giải thích thiết kế](docs/database/THIET-KE.md), [từ điển cột](docs/database/TU-DIEN-COT.md). [Báo cáo lần đầu](docs/BUOI-3.md) được giữ làm mốc lịch sử.
 
 ## Chạy trên Windows (PowerShell)
 
-Cài **Node.js 22 trở lên** kèm npm 10+ và Git. Môi trường kiểm thử thực tế dùng Node.js 24.13.0, npm 11.6.2. Nếu PowerShell chặn `npm.ps1`, thay `npm` bằng `npm.cmd` trong các lệnh bên dưới.
+Cài **Node.js 22.12 trở lên** kèm npm 10+, Git và PostgreSQL. Môi trường kiểm thử thực tế dùng Node.js 24.13.0, npm 11.6.2, PostgreSQL 17.12. Nếu PowerShell chặn `npm.ps1`, thay `npm` bằng `npm.cmd` trong các lệnh bên dưới.
 
 ### 1. Lấy mã nguồn
 
@@ -44,6 +47,7 @@ Backend — `apps/api/.env`:
 PORT=3001
 NODE_ENV=development
 CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
+DATABASE_URL="postgresql://postgres:CHANGE_ME@localhost:5432/nutrinest?schema=public"
 ```
 
 Web — `apps/web/.env.local`:
@@ -54,9 +58,63 @@ NEXT_PUBLIC_API_URL=http://localhost:3001
 
 Không thêm `/api` vào cuối `NEXT_PUBLIC_API_URL`. Web tự ghép `/api/health`. Biến `NEXT_PUBLIC_*` là thông tin công khai được đưa vào mã trình duyệt; không đặt mật khẩu hoặc token trong đó. Sau khi đổi URL, khởi động lại Web; với bản production cần build lại.
 
-Backend kiểm tra định dạng PORT và các origin khi khởi động. CORS chỉ cho phép các origin trong danh sách, không bật credentials. Khi thay địa chỉ Web, cập nhật `CORS_ORIGINS` tương ứng; không thêm dấu `/` cuối origin. CORS là chính sách của trình duyệt, không phải cơ chế xác thực API.
+Backend kiểm tra định dạng PORT, URL database và các origin khi khởi động. CORS chỉ cho phép các origin trong danh sách, không bật credentials. Khi thay địa chỉ Web, cập nhật `CORS_ORIGINS` tương ứng; không thêm dấu `/` cuối origin. CORS là chính sách của trình duyệt, không phải cơ chế xác thực API.
 
-### 3. Khởi động
+### 3. Chuẩn bị PostgreSQL và dữ liệu
+
+Kiểm tra dịch vụ và cổng trên PowerShell; sửa đường dẫn nếu cài PostgreSQL ở phiên bản hoặc thư mục khác:
+
+```powershell
+Get-Service -Name '*postgres*'
+Get-NetTCPConnection -LocalPort 5432 -State Listen
+& 'C:\Program Files\PostgreSQL\17\bin\pg_isready.exe' -h localhost -p 5432
+```
+
+Mở **`apps/api/.env` trực tiếp trên máy**, thay `CHANGE_ME` bằng mật khẩu PostgreSQL đã mã hóa cho URL. Ví dụ ký tự `@` thành `%40`, `#` thành `%23`, `%` thành `%25`. Không ghi mật khẩu thật vào README, câu lệnh Git hoặc tệp `.env.example`. Nếu kết nối đã có trong `.env`, giữ nguyên cấu hình phù hợp của bạn.
+
+```powershell
+npm run db:setup
+npm run db:status
+npm run test:database
+npm run test:spec
+npm run check:secrets
+```
+
+`db:setup` kiểm tra database đích, tạo nếu chưa có, áp dụng migration bằng `migrate deploy`, sinh Prisma Client và seed. Database mặc định là `nutrinest` (chữ thường); không dùng database hệ thống `postgres` để chứa bảng ứng dụng. Tài khoản dùng khi tạo database cần quyền `CREATEDB`; môi trường phát triển hiện dùng tài khoản PostgreSQL do người dùng cung cấp. Khi triển khai, cấp database trước và dùng tài khoản ứng dụng có quyền phù hợp.
+
+Nếu database đã tồn tại, dữ liệu được giữ nguyên. Nếu có bảng chưa được quản lý bằng migration và Prisma báo lỗi baseline, kiểm tra lược đồ trước khi tiếp tục; không reset hoặc xóa bảng để bỏ qua lỗi. Seed từ chối môi trường `production`, dùng giao dịch, chỉ thêm dữ liệu/metadata mới của fixture và không sửa giá trị các cột cũ. Chạy lại không đổi dữ liệu đã có.
+
+Nếu đang có bản Buổi 3 với 31 bảng, thực hiện nâng cấp tại thư mục gốc:
+
+```powershell
+npm run db:backup
+npm run db:migrate
+npm run db:generate
+npm run db:seed
+npm run test:database
+npm run test:spec
+```
+
+`db:backup` tự tìm bộ công cụ PostgreSQL trên Windows, tạo file dump và baseline để đối chiếu tại `backups/`. Có thể đặt `PG_BIN` trong `.env` nếu cài ở vị trí khác. Thư mục sao lưu chứa dữ liệu riêng tư và đã bị Git bỏ qua. Khi nâng cấp trên máy hiện tại, 95 bản ghi của 31 bảng cũ được giữ nguyên giá trị; dữ liệu mới và lịch sử tạo tổng 204 bản ghi. Cài mới có 199 bản ghi mẫu vì không có lịch sử kế thừa.
+
+Không tự đặt giờ chốt, giới hạn tháng tuổi, mục tiêu dinh dưỡng, biểu mẫu hoặc thời hạn lưu mẫu khi trường chưa xác nhận. Cấu hình chưa biết để NULL/chưa xác nhận. Mô hình mới dùng gram **phần ăn được** mỗi suất; lượng mua chia cho hệ số sơ chế. Dữ liệu dinh dưỡng/giá thiếu không thay bằng 0.
+
+Sáu tài khoản mẫu đều có email thuộc miền kiểm thử `nutrinest.test`:
+
+| Vai trò | Email mẫu |
+| --- | --- |
+| Quản trị hệ thống | `quantri@nutrinest.test` |
+| Ban giám hiệu | `bangiamhieu@nutrinest.test` |
+| Chuyên viên dinh dưỡng | `dinhduong@nutrinest.test` |
+| Nhân viên bếp | `nhanvienbep@nutrinest.test` |
+| Giáo viên | `giaovien@nutrinest.test` |
+| Phụ huynh | `phuhuynh@nutrinest.test` |
+
+Seed tự tạo mật khẩu mẫu ngẫu nhiên và lưu **chỉ trong `SEED_DEMO_PASSWORD` của `apps/api/.env`**; database lưu hash scrypt với salt riêng. Có thể đặt biến này trong `.env` trước lần seed đầu tiên. Đổi biến sau đó không đổi mật khẩu của tài khoản đã tồn tại. Chưa có chức năng đăng nhập trong Buổi 3.
+
+Mọi hồ sơ trẻ, dinh dưỡng, số đo và giá tiền trong seed đều là dữ liệu giả định để kiểm thử; không phải thông tin cá nhân thật hoặc khuyến nghị dinh dưỡng.
+
+### 4. Khởi động
 
 ```powershell
 npm run dev
@@ -76,7 +134,7 @@ npm run dev -w @nutrinest/api
 npm run dev -w @nutrinest/web
 ```
 
-### 4. Build và chạy bản production
+### 5. Build và chạy bản production
 
 ```powershell
 npm run build
@@ -100,11 +158,22 @@ Ví dụ cấu trúc phản hồi (timestamp và uptime thay đổi theo lần g
   "service": "nutrinest-api",
   "version": "0.1.0",
   "timestamp": "2026-12-23T00:00:00.000Z",
-  "uptime": 12
+  "uptime": 12,
+  "database": {
+    "status": "up",
+    "provider": "postgresql"
+  }
 }
 ```
 
-HTTP 200, `Content-Type: application/json`, `Cache-Control: no-store`. Health chỉ xác nhận tiến trình Backend đang phản hồi; chưa kiểm tra cơ sở dữ liệu.
+HTTP 200, `Content-Type: application/json`, `Cache-Control: no-store`. Từ Buổi 3, health thực hiện truy vấn PostgreSQL thật; trả HTTP 503 nếu database không phản hồi. Hai endpoint bổ sung:
+
+```powershell
+Invoke-RestMethod http://localhost:3001/api/health/database | ConvertTo-Json
+Invoke-RestMethod http://localhost:3001/api/roles | ConvertTo-Json
+```
+
+`/api/roles` chỉ trả danh mục sáu vai trò từ database, không trả tài khoản hay mật khẩu.
 
 ## Kiểm thử thực tế
 
@@ -113,9 +182,14 @@ Build xong và để hai dịch vụ chạy (`npm start` hoặc `npm run dev`), 
 ```powershell
 npm run test:smoke
 npm run test:browser
+npm run test:database
+npm run test:spec
 ```
 
-- Smoke: cấu hình môi trường hợp lệ/không hợp lệ, health HTTP 200 và schema, timestamp mới, CORS GET/preflight/origin lạ, route không tồn tại 404, Web HTTP 200.
+- Smoke (10 nhóm): cấu hình môi trường hợp lệ/không hợp lệ, health HTTP 200 và schema, timestamp mới, CORS GET/preflight/origin lạ, route không tồn tại 404, Web HTTP 200, health PostgreSQL và danh mục sáu vai trò qua Prisma.
+- Database (21 nhóm): xác nhận đủ bảng/PK/FK theo Prisma schema và dữ liệu mẫu, mật khẩu băm, checksum migration, truy vấn nhiều quan hệ; thử UNIQUE, FK ghép, CHECK và bảo vệ dữ liệu đã chốt bằng ROLLBACK; kiểm tra seed chạy lại không đổi dữ liệu.
+- Đặc tả (34 nhóm trên máy nâng cấp): công thức phần ăn được/lượng mua, NULL, phiên bản và suất thay thế bất biến, cả trường hợp dị ứng bị chặn và phương án hợp lệ được duyệt, điểm danh theo bữa, báo nghỉ/chốt suất, revision, chứng từ nháp/xác nhận, hết hạn, trả/hao hụt và kiểm thực/lưu mẫu. Nếu có baseline cục bộ, đối chiếu các giá trị cột cũ trước migration; cài mới không có lịch sử cũ để đối chiếu.
+- `test:concurrency` chỉ dành cho database kiểm thử độc lập tên `nutrinest_spec_verify_<số>`, có commit thử nghiệm và từ chối chạy trên `nutrinest`. Hai kịch bản READ COMMITTED/REPEATABLE READ đã được kiểm tra trên bản sao riêng, không nằm trong các lệnh chạy thường ngày bên trên.
 - Browser: dùng Microsoft Edge headless đã cài trên Windows; kiểm tra Web gọi API thật qua CORS, nút thử lại, khôi phục sau lỗi mạng, HTTP 503, JSON sai định dạng, timeout, tự cập nhật 30 giây, bố cục mobile và menu.
 - Các tình huống lỗi trình duyệt được mô phỏng có chủ đích trong bài kiểm thử; ca thành công và khôi phục gọi Backend thật.
 - Ảnh desktop, mobile và trạng thái lỗi lưu tại `artifacts/`; trace khi lỗi lưu tại `test-results/`. Các thư mục sinh tự động được bỏ qua trong Git.
@@ -135,12 +209,22 @@ Remove-Item Env:PLAYWRIGHT_CHANNEL
 NutriNest/
 ├── apps/
 │   ├── api/
+│   │   ├── prisma/
+│   │   │   ├── schema.prisma
+│   │   │   ├── migrations/   # Hai migration gốc và bốn migration đối chiếu đặc tả
+│   │   │   ├── seed.ts
+│   │   │   └── seed-spec.ts  # Fixture phiên bản, bữa, kho, bếp và thông báo
+│   │   ├── scripts/          # Tạo database và kiểm thử ràng buộc
 │   │   ├── src/
+│   │   │   ├── database/     # PrismaService, DatabaseModule
+│   │   │   ├── roles/        # API danh mục vai trò
+│   │   │   ├── nutrition/    # Hàm Decimal, không phải API khẩu phần hoàn chỉnh
 │   │   │   ├── health/health.controller.ts
 │   │   │   ├── app.module.ts
 │   │   │   ├── config.ts
 │   │   │   └── main.ts
 │   │   ├── .env.example
+│   │   ├── prisma.config.ts
 │   │   ├── tsconfig.json
 │   │   └── package.json
 │   └── web/
@@ -153,6 +237,9 @@ NutriNest/
 │       └── package.json
 ├── docs/
 │   ├── BUOI-1.md            # Báo cáo kết quả kiểm thử
+│   ├── BUOI-3.md            # Kết quả migration, seed, kết nối database
+│   ├── BUOI-3-DOI-CHIEU.md   # Cập nhật sau khi đọc đặc tả 2.0
+│   ├── database/            # ERD, giải thích bảng và từ điển cột
 │   └── minh-chung/          # Ảnh minh chứng đã chọn để đưa lên GitHub
 ├── scripts/smoke.mjs
 ├── tests/dashboard.spec.ts
@@ -175,18 +262,31 @@ NutriNest/
 
 Ảnh minh chứng Buổi 1 đã lưu cùng mã nguồn: [giao diện máy tính](docs/minh-chung/giao-dien-may-tinh.png), [giao diện điện thoại](docs/minh-chung/giao-dien-dien-thoai.png), [trạng thái mất kết nối](docs/minh-chung/trang-thai-mat-ket-noi.png). Xem [báo cáo kiểm thử chi tiết](docs/BUOI-1.md).
 
+## Chụp minh chứng Buổi 3
+
+1. Chụp kết quả `pg_isready`, `npm run db:status`, `npm run test:database` và `npm run test:spec`.
+2. Mở `http://localhost:3001/api/health/database` và `http://localhost:3001/api/roles` để chụp kết quả API thực tế.
+3. Trong pgAdmin, mở database `nutrinest` → Schemas → public → Tables để xem các bảng và quan hệ. Không chụp màn hình có mật khẩu hoặc chuỗi kết nối.
+4. Mở [ERD](docs/database/ERD.md) trên GitHub để xem sơ đồ; `npm run db:erd` tạo lại sơ đồ và từ điển cột từ Prisma schema.
+
 ## Cập nhật mã nguồn lên GitHub
 
 - Đưa lên Git: mã nguồn Web và Backend, cấu hình dự án, `package-lock.json`, tệp `.env.example`, bài kiểm thử, README, báo cáo và ảnh minh chứng đã chọn.
-- Giữ trên máy: `.env`, `.env.local`, `node_modules`, `.next`, `dist`, nhật ký và kết quả kiểm thử tự sinh. Các tệp này đã được cấu hình bỏ qua trong `.gitignore`.
+- Giữ trên máy: `.env`, `.env.local`, `node_modules`, `.next`, `dist`, Prisma Client tự sinh, bản sao lưu database, nhật ký và kết quả kiểm thử tự sinh. Các tệp này đã được cấu hình bỏ qua trong `.gitignore`; các tệp SQL migration vẫn được đưa vào Git.
 - Viết thông điệp commit mới và nội dung báo cáo bằng tiếng Việt; giữ nguyên tên lệnh, tên thư viện và định danh kỹ thuật.
-- Kiểm tra phần thay đổi trước khi commit; nếu có thay đổi mã nguồn, chạy lại các kiểm tra phù hợp rồi đẩy lên nhánh `codex/buoi-1`. Giữ nguyên các commit đã đẩy trước đó.
+- Sau khi staging, chạy `npm run check:secrets` để kiểm tra tệp được theo dõi và nội dung staging có chứa mật khẩu PostgreSQL/mật khẩu mẫu trong `.env` cục bộ hay không. Đây là kiểm tra theo cấu hình cục bộ, không thay thế công cụ quét mọi loại bí mật.
+- Nhánh chính đang dùng và nhánh mặc định GitHub là **`codex/buoi-1`**. Buổi 3 được gộp đầy đủ vào đây; các buổi tiếp theo tiếp tục commit và push trên nhánh này, không tự tạo nhánh theo buổi mới. Quy tắc được lưu tại [AGENTS.md](AGENTS.md).
+- Tạo commit tiếng Việt theo từng mốc hoàn chỉnh đã kiểm thử, không chờ hết buổi. Giữ nguyên lịch sử, không force push hoặc reset để bỏ commit.
+- Chỉ xóa nhánh nguồn sau khi kiểm thử, push thành công và xác minh remote chứa toàn bộ commit nguồn. Nếu thiếu xác thực GitHub, giữ nhánh nguồn và báo phần push chưa hoàn tất.
+- Xem [báo cáo gộp Buổi 3](docs/GOP-BUOI-3.md) về các commit, phạm vi kiểm thử và việc giữ nguyên database đã có migration Buổi 5.
 
 ## Xử lý lỗi thường gặp
 
 - **Cổng bị chiếm**: xem tiến trình bằng `Get-NetTCPConnection -LocalPort 3000,3001 -State Listen`. Dừng đúng ứng dụng bạn biết đang chiếm cổng rồi chạy lại. Không đổi cổng ngẫu nhiên vì buổi 1 quy định 3000/3001.
 - **Web báo chưa kết nối**: kiểm tra terminal Backend, gọi trực tiếp health; kiểm tra `NEXT_PUBLIC_API_URL` và `CORS_ORIGINS`. Dùng `localhost` đồng nhất cho cả hai dịch vụ.
 - **Sau đổi `.env` vẫn dùng URL cũ**: dừng Web, build lại nếu dùng production, rồi chạy lại.
+- **PostgreSQL không nhận kết nối**: kiểm tra dịch vụ Windows và cổng 5432, thông tin trong `apps/api/.env`, quyền tài khoản và ký tự đặc biệt trong mật khẩu đã mã hóa URL. Không đưa URL thật vào log hoặc Git.
+- **Thiếu Prisma Client**: chạy `npm run db:generate`. Các lệnh dev, build và typecheck của Backend cũng tự sinh Client trước khi thực hiện.
 - **Lỗi tải npm/GitHub**: kiểm tra mạng và proxy. Không xóa `.git` hay `package-lock.json` để sửa lỗi mạng.
 
 Tham khảo cấu hình: [Next.js](https://nextjs.org/docs/app/getting-started/installation), [Tailwind CSS](https://tailwindcss.com/docs/installation/framework-guides/nextjs), [NestJS CORS](https://docs.nestjs.com/security/cors).

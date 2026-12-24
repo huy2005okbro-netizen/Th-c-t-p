@@ -1,0 +1,41 @@
+{
+  "capturedAt": "2026-12-24T15:59:58.337Z",
+  "targetBranch": "codex/buoi-1",
+  "sourceBranch": "codex/buoi-3",
+  "sourceCommits": [
+    "d4a73e4711ce45ff0a53484e09dbee206b9ab6f2",
+    "c523bc9f82c13295c4e81709a806cd83f61d87c5"
+  ],
+  "preservedSession5Branch": "3acb3387c327a4235dea19a3de2f0a5845e15001",
+  "githubDefaultBranch": "codex/buoi-1",
+  "mergeConflicts": 0,
+  "tests": {
+    "build": "passed",
+    "typecheck": "passed",
+    "database": {
+      "passed": 21,
+      "total": 21,
+      "scope": "isolated database restored from session 3 backup"
+    },
+    "specification": {
+      "passed": 34,
+      "total": 34,
+      "scope": "isolated database restored from session 3 backup"
+    },
+    "http": {
+      "passed": 10,
+      "total": 10
+    },
+    "browser": {
+      "passed": 7,
+      "total": 7
+    }
+  },
+  "mainDatabase": {
+    "tables": 68,
+    "records": 218,
+    "unchanged": true,
+    "mainDatabaseAppliedMigrations": 7
+  },
+  "temporaryVerificationDatabaseRemoved": true
+}

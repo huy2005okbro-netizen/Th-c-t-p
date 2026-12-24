@@ -1,0 +1,32 @@
+[
+  {
+    "code": "SYSTEM_ADMIN",
+    "name": "Quản trị hệ thống",
+    "description": "Quản lý hệ thống, trường và danh mục dùng chung."
+  },
+  {
+    "code": "SCHOOL_ADMIN",
+    "name": "Ban giám hiệu",
+    "description": "Quản lý trường, duyệt thực đơn và xem báo cáo."
+  },
+  {
+    "code": "NUTRITIONIST",
+    "name": "Chuyên viên dinh dưỡng",
+    "description": "Quản lý dinh dưỡng, công thức và lập thực đơn."
+  },
+  {
+    "code": "KITCHEN_STAFF",
+    "name": "Nhân viên bếp",
+    "description": "Theo dõi chế biến, nhà cung cấp và nhập–xuất thực phẩm."
+  },
+  {
+    "code": "TEACHER",
+    "name": "Giáo viên",
+    "description": "Theo dõi trẻ, điểm danh, bữa ăn và tăng trưởng."
+  },
+  {
+    "code": "PARENT",
+    "name": "Phụ huynh",
+    "description": "Theo dõi thông tin của trẻ được liên kết và gửi phản hồi."
+  }
+]

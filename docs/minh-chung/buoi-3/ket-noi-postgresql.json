@@ -1,0 +1,8 @@
+{
+  "status": "ok",
+  "database": {
+    "status": "up",
+    "provider": "postgresql"
+  },
+  "timestamp": "2026-12-23T14:46:19.102Z"
+}

@@ -22,5 +22,14 @@ export function validateEnvironment(config: Record<string, unknown>) {
   if (!['development', 'test', 'production'].includes(environment)) {
     throw new Error('NODE_ENV must be development, test, or production.');
   }
-  return { ...config, PORT: port, CORS_ORIGINS: origins, NODE_ENV: environment };
+  const databaseUrl = String(config.DATABASE_URL ?? '');
+  try {
+    const url = new URL(databaseUrl);
+    if (!['postgres:', 'postgresql:'].includes(url.protocol) || !url.hostname || !url.username || url.pathname.length < 2) {
+      throw new Error('invalid');
+    }
+  } catch {
+    throw new Error('DATABASE_URL is missing or invalid. Configure it in apps/api/.env; never commit database credentials.');
+  }
+  return { ...config, PORT: port, CORS_ORIGINS: origins, NODE_ENV: environment, DATABASE_URL: databaseUrl };
 }

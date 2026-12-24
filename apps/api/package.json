@@ -3,22 +3,43 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "npm run db:generate",
     "dev": "tsc-watch -p tsconfig.build.json --onSuccess \"node dist/main.js\"",
+    "prebuild": "npm run db:generate",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
-    "typecheck": "tsc --noEmit"
+    "pretypecheck": "npm run db:generate",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.tools.json",
+    "db:create": "node scripts/create-database.mjs",
+    "db:generate": "prisma generate",
+    "db:validate": "prisma validate",
+    "db:migrate": "prisma migrate deploy",
+    "db:status": "prisma migrate status",
+    "db:backup": "node scripts/backup-database.mjs",
+    "db:seed": "prisma db seed",
+    "db:setup": "npm run db:create && npm run db:migrate && npm run db:generate && npm run db:seed",
+    "test:database": "tsx scripts/test-database.ts",
+    "test:spec": "tsx scripts/test-specification.ts",
+    "test:concurrency": "tsx scripts/test-concurrency.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.15",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.2.15",
     "@nestjs/platform-express": "^11.2.15",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "dotenv": "^17.4.1",
+    "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "@types/pg": "^8.23.1",
+    "prisma": "7.10.1",
     "tsc-watch": "^7.2.1",
+    "tsx": "^4.23.16",
     "typescript": "~5.9.3"
   }
 }
