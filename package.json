@@ -16,9 +16,12 @@
     "db:migrate": "npm run db:migrate -w @nutrinest/api",
     "db:seed": "npm run db:seed -w @nutrinest/api",
     "db:status": "npm run db:status -w @nutrinest/api",
+    "db:backup": "npm run db:backup -w @nutrinest/api",
     "db:validate": "npm run db:validate -w @nutrinest/api",
     "db:erd": "node scripts/generate-erd.mjs",
     "test:database": "npm run test:database -w @nutrinest/api",
+    "test:spec": "npm run test:spec -w @nutrinest/api",
+    "test:concurrency": "npm run test:concurrency -w @nutrinest/api",
     "check:secrets": "node scripts/check-secrets.mjs"
   },
   "devDependencies": {

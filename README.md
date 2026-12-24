@@ -1,6 +1,6 @@
 # NutriNest 🌱
 
-Hệ thống quản lý khẩu phần ăn trẻ mầm non. **Buổi 1** xây dựng nền tảng Web ↔ Backend; **Buổi 3** bổ sung PostgreSQL, Prisma, migration, dữ liệu mẫu cho sáu vai trò và ERD.
+Hệ thống quản lý khẩu phần ăn trẻ mầm non. **Buổi 1** xây dựng nền tảng Web ↔ Backend; **Buổi 3** bổ sung PostgreSQL, Prisma, migration, dữ liệu mẫu cho sáu vai trò và ERD. Bản cập nhật ngày 24/12/2026 đã đối chiếu phần dữ liệu với `Dac_ta_chi_tiet_NutriNest.docx` phiên bản 2.0.
 
 Web tiếng Việt, giao diện xanh lá và kem, hỗ trợ máy tính và điện thoại. Dashboard gọi trực tiếp API từ trình duyệt, hiển thị trạng thái, thời gian phản hồi, thời điểm kiểm tra và JSON thực tế. Tự kiểm tra mỗi 30 giây, có nút thử lại và thời gian chờ 5 giây. Khi API lỗi, giao diện hiển thị lỗi và không dùng dữ liệu giả.
 
@@ -12,8 +12,9 @@ Web tiếng Việt, giao diện xanh lá và kem, hỗ trợ máy tính và đi�
 - API: **GET http://localhost:3001/api/health**.
 - npm workspaces: cài thư viện một lần tại thư mục gốc; phiên bản chính xác được lưu trong `package-lock.json`.
 - Backend biên dịch bằng `tsc`; `tsc-watch` tự biên dịch và khởi động lại khi sửa mã. Không cần cài Nest CLI toàn cục.
-- Đã có schema 31 bảng nghiệp vụ và 48 khóa ngoại, dữ liệu mẫu và kết nối NestJS ↔ PostgreSQL. Chưa triển khai đăng nhập, phân quyền API, màn hình CRUD và bộ tính khẩu phần; các mục nghiệp vụ trên Web vẫn ghi “Sắp có”.
-- Tài liệu: [báo cáo Buổi 3](docs/BUOI-3.md), [ERD](docs/database/ERD.md), [ERD dạng SVG](docs/database/nutrinest-erd.svg), [giải thích thiết kế](docs/database/THIET-KE.md), [từ điển cột](docs/database/TU-DIEN-COT.md).
+- Schema hiện có **68 bảng nghiệp vụ, 186 khóa ngoại, 24 enum**, sáu migration và dữ liệu mẫu. Có phiên bản nguyên liệu/công thức/thực đơn, suất riêng, điểm danh theo bữa, báo nghỉ/chốt suất, dự trù, kho, bếp, kiểm thực/lưu mẫu và thông báo.
+- Chưa triển khai đăng nhập, ACL của API nghiệp vụ, màn hình CRUD, bộ tính khẩu phần hoàn chỉnh hoặc React Native. Các hàm Decimal chỉ là nền tính toán; các mục nghiệp vụ trên Web vẫn ghi “Sắp có”.
+- Tài liệu hiện hành: [báo cáo đối chiếu Buổi 3](docs/BUOI-3-DOI-CHIEU.md), [FR01–FR15 và AT01–AT09](docs/database/DOI-CHIEU-DAC-TA.md), [ERD](docs/database/ERD.md), [ERD dạng SVG](docs/database/nutrinest-erd.svg), [giải thích thiết kế](docs/database/THIET-KE.md), [từ điển cột](docs/database/TU-DIEN-COT.md). [Báo cáo lần đầu](docs/BUOI-3.md) được giữ làm mốc lịch sử.
 
 ## Chạy trên Windows (PowerShell)
 
@@ -75,12 +76,28 @@ Mở **`apps/api/.env` trực tiếp trên máy**, thay `CHANGE_ME` bằng mật
 npm run db:setup
 npm run db:status
 npm run test:database
+npm run test:spec
 npm run check:secrets
 ```
 
 `db:setup` kiểm tra database đích, tạo nếu chưa có, áp dụng migration bằng `migrate deploy`, sinh Prisma Client và seed. Database mặc định là `nutrinest` (chữ thường); không dùng database hệ thống `postgres` để chứa bảng ứng dụng. Tài khoản dùng khi tạo database cần quyền `CREATEDB`; môi trường phát triển hiện dùng tài khoản PostgreSQL do người dùng cung cấp. Khi triển khai, cấp database trước và dùng tài khoản ứng dụng có quyền phù hợp.
 
-Nếu database đã tồn tại, dữ liệu được giữ nguyên. Nếu có bảng chưa được quản lý bằng migration và Prisma báo lỗi baseline, kiểm tra lược đồ trước khi tiếp tục; không reset hoặc xóa bảng để bỏ qua lỗi. Seed từ chối môi trường `production`, dùng giao dịch và không cập nhật bản ghi mẫu đã tồn tại.
+Nếu database đã tồn tại, dữ liệu được giữ nguyên. Nếu có bảng chưa được quản lý bằng migration và Prisma báo lỗi baseline, kiểm tra lược đồ trước khi tiếp tục; không reset hoặc xóa bảng để bỏ qua lỗi. Seed từ chối môi trường `production`, dùng giao dịch, chỉ thêm dữ liệu/metadata mới của fixture và không sửa giá trị các cột cũ. Chạy lại không đổi dữ liệu đã có.
+
+Nếu đang có bản Buổi 3 với 31 bảng, thực hiện nâng cấp tại thư mục gốc:
+
+```powershell
+npm run db:backup
+npm run db:migrate
+npm run db:generate
+npm run db:seed
+npm run test:database
+npm run test:spec
+```
+
+`db:backup` tự tìm bộ công cụ PostgreSQL trên Windows, tạo file dump và baseline để đối chiếu tại `backups/`. Có thể đặt `PG_BIN` trong `.env` nếu cài ở vị trí khác. Thư mục sao lưu chứa dữ liệu riêng tư và đã bị Git bỏ qua. Khi nâng cấp trên máy hiện tại, 95 bản ghi của 31 bảng cũ được giữ nguyên giá trị; dữ liệu mới và lịch sử tạo tổng 204 bản ghi. Cài mới có 199 bản ghi mẫu vì không có lịch sử kế thừa.
+
+Không tự đặt giờ chốt, giới hạn tháng tuổi, mục tiêu dinh dưỡng, biểu mẫu hoặc thời hạn lưu mẫu khi trường chưa xác nhận. Cấu hình chưa biết để NULL/chưa xác nhận. Mô hình mới dùng gram **phần ăn được** mỗi suất; lượng mua chia cho hệ số sơ chế. Dữ liệu dinh dưỡng/giá thiếu không thay bằng 0.
 
 Sáu tài khoản mẫu đều có email thuộc miền kiểm thử `nutrinest.test`:
 
@@ -166,10 +183,13 @@ Build xong và để hai dịch vụ chạy (`npm start` hoặc `npm run dev`), 
 npm run test:smoke
 npm run test:browser
 npm run test:database
+npm run test:spec
 ```
 
 - Smoke (10 nhóm): cấu hình môi trường hợp lệ/không hợp lệ, health HTTP 200 và schema, timestamp mới, CORS GET/preflight/origin lạ, route không tồn tại 404, Web HTTP 200, health PostgreSQL và danh mục sáu vai trò qua Prisma.
-- Database: xác nhận 31 bảng, 31 PK và 48 FK, dữ liệu mẫu ở mọi bảng, mật khẩu băm, truy vấn nhiều quan hệ; thử UNIQUE, FK ghép, CHECK, bảo vệ tồn kho và xóa liên đới trong các giao dịch ROLLBACK; chạy lại seed để kiểm tra không đổi dữ liệu.
+- Database (21 nhóm): xác nhận đủ bảng/PK/FK theo Prisma schema và dữ liệu mẫu, mật khẩu băm, checksum migration, truy vấn nhiều quan hệ; thử UNIQUE, FK ghép, CHECK và bảo vệ dữ liệu đã chốt bằng ROLLBACK; kiểm tra seed chạy lại không đổi dữ liệu.
+- Đặc tả (34 nhóm trên máy nâng cấp): công thức phần ăn được/lượng mua, NULL, phiên bản và suất thay thế bất biến, cả trường hợp dị ứng bị chặn và phương án hợp lệ được duyệt, điểm danh theo bữa, báo nghỉ/chốt suất, revision, chứng từ nháp/xác nhận, hết hạn, trả/hao hụt và kiểm thực/lưu mẫu. Nếu có baseline cục bộ, đối chiếu các giá trị cột cũ trước migration; cài mới không có lịch sử cũ để đối chiếu.
+- `test:concurrency` chỉ dành cho database kiểm thử độc lập tên `nutrinest_spec_verify_<số>`, có commit thử nghiệm và từ chối chạy trên `nutrinest`. Hai kịch bản READ COMMITTED/REPEATABLE READ đã được kiểm tra trên bản sao riêng, không nằm trong các lệnh chạy thường ngày bên trên.
 - Browser: dùng Microsoft Edge headless đã cài trên Windows; kiểm tra Web gọi API thật qua CORS, nút thử lại, khôi phục sau lỗi mạng, HTTP 503, JSON sai định dạng, timeout, tự cập nhật 30 giây, bố cục mobile và menu.
 - Các tình huống lỗi trình duyệt được mô phỏng có chủ đích trong bài kiểm thử; ca thành công và khôi phục gọi Backend thật.
 - Ảnh desktop, mobile và trạng thái lỗi lưu tại `artifacts/`; trace khi lỗi lưu tại `test-results/`. Các thư mục sinh tự động được bỏ qua trong Git.
@@ -191,12 +211,14 @@ NutriNest/
 │   ├── api/
 │   │   ├── prisma/
 │   │   │   ├── schema.prisma
-│   │   │   ├── migrations/   # Hai migration tạo schema và ràng buộc
-│   │   │   └── seed.ts
+│   │   │   ├── migrations/   # Hai migration gốc và bốn migration đối chiếu đặc tả
+│   │   │   ├── seed.ts
+│   │   │   └── seed-spec.ts  # Fixture phiên bản, bữa, kho, bếp và thông báo
 │   │   ├── scripts/          # Tạo database và kiểm thử ràng buộc
 │   │   ├── src/
 │   │   │   ├── database/     # PrismaService, DatabaseModule
 │   │   │   ├── roles/        # API danh mục vai trò
+│   │   │   ├── nutrition/    # Hàm Decimal, không phải API khẩu phần hoàn chỉnh
 │   │   │   ├── health/health.controller.ts
 │   │   │   ├── app.module.ts
 │   │   │   ├── config.ts
@@ -216,6 +238,7 @@ NutriNest/
 ├── docs/
 │   ├── BUOI-1.md            # Báo cáo kết quả kiểm thử
 │   ├── BUOI-3.md            # Kết quả migration, seed, kết nối database
+│   ├── BUOI-3-DOI-CHIEU.md   # Cập nhật sau khi đọc đặc tả 2.0
 │   ├── database/            # ERD, giải thích bảng và từ điển cột
 │   └── minh-chung/          # Ảnh minh chứng đã chọn để đưa lên GitHub
 ├── scripts/smoke.mjs
@@ -241,7 +264,7 @@ NutriNest/
 
 ## Chụp minh chứng Buổi 3
 
-1. Chụp kết quả `pg_isready`, `npm run db:status` và `npm run test:database`.
+1. Chụp kết quả `pg_isready`, `npm run db:status`, `npm run test:database` và `npm run test:spec`.
 2. Mở `http://localhost:3001/api/health/database` và `http://localhost:3001/api/roles` để chụp kết quả API thực tế.
 3. Trong pgAdmin, mở database `nutrinest` → Schemas → public → Tables để xem các bảng và quan hệ. Không chụp màn hình có mật khẩu hoặc chuỗi kết nối.
 4. Mở [ERD](docs/database/ERD.md) trên GitHub để xem sơ đồ; `npm run db:erd` tạo lại sơ đồ và từ điển cột từ Prisma schema.

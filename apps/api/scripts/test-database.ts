@@ -2,7 +2,7 @@ import 'dotenv/config';
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import pg from 'pg';
@@ -61,25 +61,25 @@ async function main() {
   const receiptItem = await prisma.stockReceiptItem.findFirstOrThrow({ where: { schoolId: school.id } });
   const issueItem = await prisma.stockIssueItem.findFirstOrThrow({ where: { receiptItemId: receiptItem.id } });
 
-  await check('PostgreSQL kết nối đúng database, 31 bảng nghiệp vụ có dữ liệu mẫu', async () => {
+  await check('PostgreSQL có đầy đủ bảng theo schema và dữ liệu mẫu', async () => {
     const data = await counts();
-    assert.equal(expectedTables.length, 31);
+    assert.ok(expectedTables.length >= 68);
     assert.deepEqual(Object.keys(data).sort(), expectedTables);
     assert.ok(Object.values(data).every((value) => value > 0));
     console.log(`Tổng số bản ghi nghiệp vụ: ${Object.values(data).reduce((sum, count) => sum + count, 0)}`);
     console.log(`Số bản ghi: ${JSON.stringify(data)}`);
   });
 
-  await check('Đầy đủ 31 khóa chính và 48 khóa ngoại trong PostgreSQL', async () => {
+  await check('Khóa chính và khóa ngoại PostgreSQL khớp toàn bộ schema', async () => {
     const constraints = (await client.query<{ contype: string; count: string }>("SELECT contype, count(*) FROM pg_constraint c JOIN pg_namespace n ON n.oid=c.connamespace JOIN pg_class t ON t.oid=c.conrelid WHERE n.nspname='public' AND t.relname <> '_prisma_migrations' GROUP BY contype")).rows;
-    assert.equal(Number(constraints.find((item) => item.contype === 'p')?.count), 31);
-    assert.equal(Number(constraints.find((item) => item.contype === 'f')?.count), 48);
+    assert.equal(Number(constraints.find((item) => item.contype === 'p')?.count), expectedTables.length);
+    assert.equal(Number(constraints.find((item) => item.contype === 'f')?.count), [...schema.matchAll(/@relation\([^\n]*fields:/g)].length);
     assert.ok(Number(constraints.find((item) => item.contype === 'c')?.count) >= 15);
   });
 
-  await check('Checksum hai migration đã áp dụng khớp với tệp SQL trên máy', async () => {
+  await check('Checksum mọi migration đã áp dụng khớp với tệp SQL trên máy', async () => {
     const migrations = (await client.query<{ migration_name: string; checksum: string }>('SELECT migration_name, checksum FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL ORDER BY migration_name')).rows;
-    assert.equal(migrations.length, 2);
+    assert.equal(migrations.length, readdirSync('prisma/migrations', { withFileTypes: true }).filter((entry) => entry.isDirectory()).length);
     for (const migration of migrations) {
       assert.match(migration.migration_name, /^[0-9a-z_]+$/);
       const sql = readFileSync(`prisma/migrations/${migration.migration_name}/migration.sql`);
@@ -129,10 +129,12 @@ async function main() {
   await rollbackCheck('Khóa ngoại từ chối gán thực đơn sang nhóm tuổi khác', () => expectDatabaseError(() => client.query("UPDATE menu_classrooms SET age_group='NURSERY' WHERE menu_id=$1", [menu.id]), '23503'));
   await rollbackCheck('Khóa ngoại bảo đảm lô xuất cùng nguyên liệu với lô nhập', async () => {
     const otherIngredient = await prisma.ingredient.findFirstOrThrow({ where: { id: { not: issueItem.ingredientId } } });
-    await expectDatabaseError(() => client.query('UPDATE stock_issue_items SET ingredient_id=$1 WHERE id=$2', [otherIngredient.id, issueItem.id]), '23503');
+    const draftId = randomUUID();
+    await client.query('INSERT INTO stock_issues(id,school_id,code,issued_by_id,issued_at) VALUES($1,$2,$3,$4,NOW())', [draftId,school.id,`TEST-${draftId.slice(0,8)}`,sampleUser.id]);
+    await expectDatabaseError(() => client.query('INSERT INTO stock_issue_items(id,stock_issue_id,school_id,ingredient_id,receipt_item_id,quantity_grams) VALUES($1,$2,$3,$4,$5,1)', [randomUUID(),draftId,school.id,otherIngredient.id,issueItem.receiptItemId]), '23503');
   });
-  await rollbackCheck('Trigger từ chối xuất kho vượt số lượng lô nhập', () => expectDatabaseError(() => client.query('UPDATE stock_issue_items SET quantity_grams=999999 WHERE id=$1', [issueItem.id]), '23514'));
-  await rollbackCheck('Trigger từ chối giảm lô nhập dưới lượng đã xuất', () => expectDatabaseError(() => client.query('UPDATE stock_receipt_items SET quantity_grams=1 WHERE id=$1', [receiptItem.id]), '23514'));
+  await rollbackCheck('Không sửa trực tiếp dòng xuất đã xác nhận', () => expectDatabaseError(() => client.query('UPDATE stock_issue_items SET quantity_grams=999999 WHERE id=$1', [issueItem.id]), '23514'));
+  await rollbackCheck('Không sửa trực tiếp lô nhập đã xác nhận', () => expectDatabaseError(() => client.query('UPDATE stock_receipt_items SET quantity_grams=1 WHERE id=$1', [receiptItem.id]), '23514'));
   await rollbackCheck('RESTRICT bảo vệ trẻ đã có dữ liệu liên quan', () => expectDatabaseError(() => client.query('DELETE FROM children WHERE id=$1', [child.id]), '23503'));
 
   await check('Health trả 503 và không lộ thông tin khi database lỗi', async () => {

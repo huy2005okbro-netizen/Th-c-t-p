@@ -4,7 +4,14 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const git = (...args) => {
+  try {
+    return execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 32 * 1024 * 1024, windowsHide: true });
+  } catch {
+    // Do not propagate child_process errors: they may include staged file contents.
+    throw new Error('Không thể đọc Git để quét. Kiểm tra Git và dung lượng dữ liệu; nội dung tệp không được ghi ra log.');
+  }
+};
 const failures = new Set();
 const paths = git('ls-files', '-z').split('\0').filter(Boolean);
 const secrets = new Set();
@@ -15,12 +22,16 @@ if (existsSync(envPath)) {
     return [line.slice(0, index), line.slice(index + 1).trim().replace(/^(["'])(.*)\1$/, '$2')];
   }));
   if (values.DATABASE_URL) {
-    const url = new URL(values.DATABASE_URL);
-    const password = decodeURIComponent(url.password);
-    if (password.length >= 6 && !['CHANGE_ME', 'YOUR_PASSWORD'].includes(password)) {
-      secrets.add(password);
-      secrets.add(url.password);
-      secrets.add(values.DATABASE_URL);
+    try {
+      const url = new URL(values.DATABASE_URL);
+      const password = decodeURIComponent(url.password);
+      if (password.length >= 6 && !['CHANGE_ME', 'YOUR_PASSWORD'].includes(password)) {
+        secrets.add(password);
+        secrets.add(url.password);
+        secrets.add(values.DATABASE_URL);
+      }
+    } catch {
+      failures.add('DATABASE_URL cục bộ không hợp lệ; cần sửa .env trước khi kết luận kiểm tra.');
     }
   }
   if (values.SEED_DEMO_PASSWORD?.length >= 6) secrets.add(values.SEED_DEMO_PASSWORD);

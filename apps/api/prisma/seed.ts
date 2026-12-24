@@ -3,6 +3,7 @@ import { appendFileSync } from 'node:fs';
 import { randomBytes, scryptSync } from 'node:crypto';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient, RoleCode, AgeGroup } from '../src/generated/prisma/client';
+import { seedSpecification } from './seed-spec';
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error('Thiếu DATABASE_URL; cấu hình apps/api/.env trước khi seed.');
@@ -101,7 +102,7 @@ async function main() {
       { code: 'DEMO-OIL', name: 'Dầu ăn — mẫu', energyKcal: 900, proteinGrams: 0, fatGrams: 100, carbGrams: 0 },
     ];
     for (const data of catalog) {
-      const ingredient = await tx.ingredient.upsert({ where: { code: data.code }, update: {}, create: data });
+      const ingredient = await tx.ingredient.upsert({ where: { code: data.code }, update: {}, create: { ...data, edibleRatio: 1 } });
       ingredients.set(data.code, ingredient.id);
     }
     await tx.ingredientAllergen.upsert({ where: { ingredientId_allergenId: { ingredientId: ingredients.get('DEMO-MILK')!, allergenId: allergens.get('MILK')! } }, update: {}, create: { ingredientId: ingredients.get('DEMO-MILK')!, allergenId: allergens.get('MILK')! } });
@@ -141,19 +142,31 @@ async function main() {
     const receipt = await tx.stockReceipt.upsert({ where: { schoolId_code: { schoolId: school.id, code: 'DEMO-NHAP-001' } }, update: {}, create: { schoolId: school.id, code: 'DEMO-NHAP-001', supplierId: supplier.id, receivedById: userId('KITCHEN_STAFF'), receivedAt: new Date('2026-12-22T02:00:00.000Z') } });
     const issue = await tx.stockIssue.upsert({ where: { schoolId_code: { schoolId: school.id, code: 'DEMO-XUAT-001' } }, update: {}, create: { schoolId: school.id, code: 'DEMO-XUAT-001', issuedById: userId('KITCHEN_STAFF'), menuId: menu.id, issuedAt: new Date('2026-12-23T02:00:00.000Z') } });
     for (const ingredientId of ingredients.values()) {
-      const item = await tx.stockReceiptItem.upsert({
-        where: { stockReceiptId_ingredientId_batchCode: { stockReceiptId: receipt.id, ingredientId, batchCode: 'DEMO-LO-001' } }, update: {},
-        create: { stockReceiptId: receipt.id, schoolId: school.id, ingredientId, batchCode: 'DEMO-LO-001', quantityGrams: 5000, unitPricePerKg: 30000, expiresOn: day('2027-01-15') },
-      });
-      await tx.stockIssueItem.upsert({ where: { stockIssueId_receiptItemId: { stockIssueId: issue.id, receiptItemId: item.id } }, update: {}, create: { stockIssueId: issue.id, schoolId: school.id, ingredientId, receiptItemId: item.id, quantityGrams: 200 } });
+      let item = await tx.stockReceiptItem.findUnique({ where: { stockReceiptId_ingredientId_batchCode: { stockReceiptId: receipt.id, ingredientId, batchCode: 'DEMO-LO-001' } } });
+      if (!item) item = await tx.stockReceiptItem.create({ data: { stockReceiptId: receipt.id, schoolId: school.id, ingredientId, batchCode: 'DEMO-LO-001', quantityGrams: 5000, unitPricePerKg: 30000, expiresOn: day('2027-01-15') } });
+      const issueItem = await tx.stockIssueItem.findUnique({ where: { stockIssueId_receiptItemId: { stockIssueId: issue.id, receiptItemId: item.id } } });
+      if (!issueItem) await tx.stockIssueItem.create({ data: { stockIssueId: issue.id, schoolId: school.id, ingredientId, receiptItemId: item.id, quantityGrams: 200 } });
     }
+    if (receipt.status === 'DRAFT') await tx.stockReceipt.update({ where: { id: receipt.id }, data: { status: 'CONFIRMED', confirmedById: userId('KITCHEN_STAFF'), confirmedAt: receipt.receivedAt, revision: { increment: 1 } } });
+    if (issue.status === 'DRAFT') await tx.stockIssue.update({ where: { id: issue.id }, data: { status: 'CONFIRMED', confirmedById: userId('KITCHEN_STAFF'), confirmedAt: issue.issuedAt, revision: { increment: 1 } } });
     await tx.feedback.upsert({ where: { guardianId_childId_menuId: { guardianId: userId('PARENT'), childId: children[0], menuId: menu.id } }, update: {}, create: { guardianId: userId('PARENT'), childId: children[0], menuId: menu.id, schoolId: school.id, rating: 5, comment: 'Phản hồi minh họa để kiểm thử liên kết phụ huynh và trẻ.' } });
     await tx.auditLog.upsert({ where: { id: fixtureId(1) }, update: {}, create: { id: fixtureId(1), schoolId: school.id, actorId: userId('SYSTEM_ADMIN'), action: 'SEED_DEMO', entityType: 'School', entityId: school.id, details: { demo: true, note: 'Khởi tạo dữ liệu mẫu Buổi 3; không chứa thông tin đăng nhập.' } } });
-  }, { timeout: 60000 });
+    await seedSpecification(tx, { schoolId: school.id, classroomId, menuId: menu.id, children, users });
+  }, { timeout: 120000 });
   console.log('Seed thành công: 6 vai trò, 6 tài khoản mẫu và dữ liệu liên kết cho các bảng. Các bản ghi đã tồn tại được giữ nguyên.');
 }
 
-main().catch(() => {
+main().catch((error: unknown) => {
   console.error('Seed thất bại; giao dịch dữ liệu đã được hoàn tác. Kiểm tra môi trường phát triển, migration, kết nối và các mã dữ liệu mẫu trùng với dữ liệu hiện có. Không hiển thị thông tin đăng nhập.');
+  const failure = error as { code?: string; name?: string; meta?: { modelName?: string; driverAdapterError?: { cause?: { originalCode?: string; originalMessage?: string; code?: string; message?: string } } } };
+  console.error(`Mã lỗi: ${failure.code ?? failure.name ?? 'UNKNOWN'}; model: ${failure.meta?.modelName ?? 'transaction'}`);
+  const cause = failure.meta?.driverAdapterError?.cause;
+  if (cause) {
+    let message = String(cause.originalMessage ?? cause.message ?? 'Kiểm tra ràng buộc PostgreSQL.');
+    const secrets = [url, process.env.SEED_DEMO_PASSWORD].filter(Boolean) as string[];
+    try { const parsed = new URL(url!); secrets.push(parsed.password, decodeURIComponent(parsed.password)); } catch { /* URL đã được che toàn bộ nếu không phân tích được. */ }
+    for (const secret of secrets.filter(Boolean)) message = message.split(secret).join('[đã ẩn]');
+    console.error(`PostgreSQL ${cause.originalCode ?? cause.code ?? ''}: ${message}`);
+  }
   process.exitCode = 1;
 }).finally(() => prisma.$disconnect());

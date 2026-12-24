@@ -15,9 +15,12 @@
     "db:validate": "prisma validate",
     "db:migrate": "prisma migrate deploy",
     "db:status": "prisma migrate status",
+    "db:backup": "node scripts/backup-database.mjs",
     "db:seed": "prisma db seed",
     "db:setup": "npm run db:create && npm run db:migrate && npm run db:generate && npm run db:seed",
-    "test:database": "tsx scripts/test-database.ts"
+    "test:database": "tsx scripts/test-database.ts",
+    "test:spec": "tsx scripts/test-specification.ts",
+    "test:concurrency": "tsx scripts/test-concurrency.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.15",

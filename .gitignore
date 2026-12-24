@@ -24,6 +24,7 @@ artifacts/
 backups/
 *.dump
 *.backup
+*.baseline.json
 *.sql.gz
 
 # Editors and operating systems

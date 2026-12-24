@@ -1,5 +1,7 @@
 # Báo cáo Buổi 3 — PostgreSQL và thiết kế dữ liệu NutriNest
 
+> Đây là báo cáo lần triển khai đầu khi chưa nhận được Word. Bản cập nhật sau khi đọc đặc tả 2.0 ngày 24/12/2026 nằm tại [Báo cáo đối chiếu](BUOI-3-DOI-CHIEU.md), gồm schema 68 bảng và các kiểm tra bổ sung. Những số liệu 31 bảng bên dưới được giữ như mốc lịch sử.
+
 Ngày thực hiện: **23/12/2026**. Dự án: `D:\NutriNest`. Nhánh: `codex/buoi-3`, kế thừa toàn bộ lịch sử Buổi 1.
 
 ## Căn cứ thiết kế

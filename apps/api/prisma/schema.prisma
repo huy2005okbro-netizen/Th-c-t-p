@@ -36,6 +36,8 @@ enum MenuStatus {
   PENDING_APPROVAL
   APPROVED
   ARCHIVED
+  NEEDS_CHANGES
+  PUBLISHED
 }
 
 enum MealType {
@@ -49,6 +51,7 @@ enum AttendanceStatus {
   PRESENT
   ABSENT
   EXCUSED
+  NOT_MARKED
 }
 
 enum AllergySeverity {
@@ -59,54 +62,135 @@ enum AllergySeverity {
 
 model Role {
   code        RoleCode   @id
-  name        String    @db.VarChar(100)
-  description String    @db.VarChar(500)
+  name        String     @db.VarChar(100)
+  description String     @db.VarChar(500)
   users       UserRole[]
 
   @@map("roles")
 }
 
 model School {
-  id            String         @id @default(uuid()) @db.Uuid
-  code          String         @unique @db.VarChar(30)
-  name          String         @db.VarChar(200)
-  address       String?        @db.VarChar(500)
-  phone         String?        @db.VarChar(30)
-  isActive      Boolean        @default(true) @map("is_active")
-  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
-  users         User[]
-  academicYears AcademicYear[]
-  classrooms    Classroom[]
-  children      Child[]
-  dishes        Dish[]
-  menus         Menu[]
-  suppliers     Supplier[]
-  auditLogs     AuditLog[]
+  id                                   String                    @id @default(uuid()) @db.Uuid
+  code                                 String                    @unique @db.VarChar(30)
+  name                                 String                    @db.VarChar(200)
+  address                              String?                   @db.VarChar(500)
+  phone                                String?                   @db.VarChar(30)
+  isActive                             Boolean                   @default(true) @map("is_active")
+  createdAt                            DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                            DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  users                                User[]
+  academicYears                        AcademicYear[]
+  classrooms                           Classroom[]
+  children                             Child[]
+  dishes                               Dish[]
+  menus                                Menu[]
+  suppliers                            Supplier[]
+  auditLogs                            AuditLog[]
+  schoolPolicy_school_links            SchoolPolicy[]            @relation("SchoolPolicy_school")
+  childDiet_school_links               ChildDiet[]               @relation("ChildDiet_school")
+  dishVersion_school_links             DishVersion[]             @relation("DishVersion_school")
+  dishVersionIngredient_school_links   DishVersionIngredient[]   @relation("DishVersionIngredient_school")
+  menuVersion_school_links             MenuVersion[]             @relation("MenuVersion_school")
+  menuVersionMeal_school_links         MenuVersionMeal[]         @relation("MenuVersionMeal_school")
+  menuVersionDish_school_links         MenuVersionDish[]         @relation("MenuVersionDish_school")
+  menuApproval_school_links            MenuApproval[]            @relation("MenuApproval_school")
+  specialMealAssignment_school_links   SpecialMealAssignment[]   @relation("SpecialMealAssignment_school")
+  mealAttendance_school_links          MealAttendance[]          @relation("MealAttendance_school")
+  attendanceRevision_school_links      AttendanceRevision[]      @relation("AttendanceRevision_school")
+  absenceRequest_school_links          AbsenceRequest[]          @relation("AbsenceRequest_school")
+  mealCount_school_links               MealCount[]               @relation("MealCount_school")
+  mealCountVersion_school_links        MealCountVersion[]        @relation("MealCountVersion_school")
+  mealCountItem_school_links           MealCountItem[]           @relation("MealCountItem_school")
+  portionCalculation_school_links      PortionCalculation[]      @relation("PortionCalculation_school")
+  portionCalculationItem_school_links  PortionCalculationItem[]  @relation("PortionCalculationItem_school")
+  mealConsumption_school_links         MealConsumption[]         @relation("MealConsumption_school")
+  mealConsumptionRevision_school_links MealConsumptionRevision[] @relation("MealConsumptionRevision_school")
+  shoppingList_school_links            ShoppingList[]            @relation("ShoppingList_school")
+  shoppingListItem_school_links        ShoppingListItem[]        @relation("ShoppingListItem_school")
+  inventoryReservation_school_links    InventoryReservation[]    @relation("InventoryReservation_school")
+  stockReturn_school_links             StockReturn[]             @relation("StockReturn_school")
+  stockReturnItem_school_links         StockReturnItem[]         @relation("StockReturnItem_school")
+  stockAdjustment_school_links         StockAdjustment[]         @relation("StockAdjustment_school")
+  stockAdjustmentItem_school_links     StockAdjustmentItem[]     @relation("StockAdjustmentItem_school")
+  kitchenProduction_school_links       KitchenProduction[]       @relation("KitchenProduction_school")
+  kitchenUsage_school_links            KitchenUsage[]            @relation("KitchenUsage_school")
+  foodInspection_school_links          FoodInspection[]          @relation("FoodInspection_school")
+  foodSample_school_links              FoodSample[]              @relation("FoodSample_school")
+  notification_school_links            Notification[]            @relation("Notification_school")
+  notificationRecipient_school_links   NotificationRecipient[]   @relation("NotificationRecipient_school")
 
   @@map("schools")
 }
 
 model User {
-  id              String             @id @default(uuid()) @db.Uuid
-  schoolId        String?            @map("school_id") @db.Uuid
-  email           String             @unique @db.VarChar(254)
-  fullName        String             @map("full_name") @db.VarChar(150)
-  passwordHash    String             @map("password_hash") @db.VarChar(255)
-  phone           String?            @db.VarChar(30)
-  isActive        Boolean            @default(true) @map("is_active")
-  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
-  school          School?            @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  roles           UserRole[]
-  teaching        ClassroomTeacher[]
-  guardianLinks   GuardianChild[]
-  createdMenus    Menu[]             @relation("MenuCreator")
-  approvedMenus   Menu[]             @relation("MenuApprover")
-  growthRecords   GrowthRecord[]
-  stockReceipts   StockReceipt[]
-  stockIssues     StockIssue[]
-  auditLogs       AuditLog[]
+  id                                           String                    @id @default(uuid()) @db.Uuid
+  schoolId                                     String?                   @map("school_id") @db.Uuid
+  email                                        String                    @unique @db.VarChar(254)
+  fullName                                     String                    @map("full_name") @db.VarChar(150)
+  passwordHash                                 String                    @map("password_hash") @db.VarChar(255)
+  phone                                        String?                   @db.VarChar(30)
+  isActive                                     Boolean                   @default(true) @map("is_active")
+  createdAt                                    DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                                    DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  school                                       School?                   @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  roles                                        UserRole[]
+  teaching                                     ClassroomTeacher[]
+  guardianLinks                                GuardianChild[]
+  createdMenus                                 Menu[]                    @relation("MenuCreator")
+  approvedMenus                                Menu[]                    @relation("MenuApprover")
+  growthRecords                                GrowthRecord[]
+  stockReceipts                                StockReceipt[]
+  stockIssues                                  StockIssue[]
+  auditLogs                                    AuditLog[]
+  verifiedAt                                   DateTime?                 @map("verified_at") @db.Timestamptz(3)
+  deactivatedAt                                DateTime?                 @map("deactivated_at") @db.Timestamptz(3)
+  childAllergen_confirmedBy_links              ChildAllergen[]           @relation("ChildAllergen_confirmedBy")
+  guardianChild_verifiedBy_links               GuardianChild[]           @relation("GuardianChild_verifiedBy")
+  nutritionStandard_confirmedBy_links          NutritionStandard[]       @relation("NutritionStandard_confirmedBy")
+  stockReceipt_confirmedBy_links               StockReceipt[]            @relation("StockReceipt_confirmedBy")
+  stockIssue_confirmedBy_links                 StockIssue[]              @relation("StockIssue_confirmedBy")
+  schoolPolicy_createdBy_links                 SchoolPolicy[]            @relation("SchoolPolicy_createdBy")
+  schoolPolicy_confirmedBy_links               SchoolPolicy[]            @relation("SchoolPolicy_confirmedBy")
+  userSession_user_links                       UserSession[]             @relation("UserSession_user")
+  childDiet_createdBy_links                    ChildDiet[]               @relation("ChildDiet_createdBy")
+  childDiet_confirmedBy_links                  ChildDiet[]               @relation("ChildDiet_confirmedBy")
+  ingredientVersion_createdBy_links            IngredientVersion[]       @relation("IngredientVersion_createdBy")
+  dishVersion_createdBy_links                  DishVersion[]             @relation("DishVersion_createdBy")
+  menuVersion_createdBy_links                  MenuVersion[]             @relation("MenuVersion_createdBy")
+  menuVersion_approvedBy_links                 MenuVersion[]             @relation("MenuVersion_approvedBy")
+  menuVersion_publishedBy_links                MenuVersion[]             @relation("MenuVersion_publishedBy")
+  menuApproval_createdBy_links                 MenuApproval[]            @relation("MenuApproval_createdBy")
+  specialMealAssignment_createdBy_links        SpecialMealAssignment[]   @relation("SpecialMealAssignment_createdBy")
+  specialMealAssignment_confirmedBy_links      SpecialMealAssignment[]   @relation("SpecialMealAssignment_confirmedBy")
+  mealAttendance_createdBy_links               MealAttendance[]          @relation("MealAttendance_createdBy")
+  attendanceRevision_createdBy_links           AttendanceRevision[]      @relation("AttendanceRevision_createdBy")
+  absenceRequest_createdBy_links               AbsenceRequest[]          @relation("AbsenceRequest_createdBy")
+  absenceRequest_handledBy_links               AbsenceRequest[]          @relation("AbsenceRequest_handledBy")
+  mealCount_createdBy_links                    MealCount[]               @relation("MealCount_createdBy")
+  mealCountVersion_createdBy_links             MealCountVersion[]        @relation("MealCountVersion_createdBy")
+  mealCountVersion_lockedBy_links              MealCountVersion[]        @relation("MealCountVersion_lockedBy")
+  mealCountVersion_kitchenAcknowledgedBy_links MealCountVersion[]        @relation("MealCountVersion_kitchenAcknowledgedBy")
+  portionCalculation_createdBy_links           PortionCalculation[]      @relation("PortionCalculation_createdBy")
+  mealConsumption_createdBy_links              MealConsumption[]         @relation("MealConsumption_createdBy")
+  mealConsumptionRevision_createdBy_links      MealConsumptionRevision[] @relation("MealConsumptionRevision_createdBy")
+  shoppingList_createdBy_links                 ShoppingList[]            @relation("ShoppingList_createdBy")
+  shoppingList_confirmedBy_links               ShoppingList[]            @relation("ShoppingList_confirmedBy")
+  inventoryReservation_createdBy_links         InventoryReservation[]    @relation("InventoryReservation_createdBy")
+  stockReturn_createdBy_links                  StockReturn[]             @relation("StockReturn_createdBy")
+  stockReturn_confirmedBy_links                StockReturn[]             @relation("StockReturn_confirmedBy")
+  stockAdjustment_createdBy_links              StockAdjustment[]         @relation("StockAdjustment_createdBy")
+  stockAdjustment_confirmedBy_links            StockAdjustment[]         @relation("StockAdjustment_confirmedBy")
+  kitchenProduction_createdBy_links            KitchenProduction[]       @relation("KitchenProduction_createdBy")
+  kitchenProduction_completedBy_links          KitchenProduction[]       @relation("KitchenProduction_completedBy")
+  kitchenUsage_createdBy_links                 KitchenUsage[]            @relation("KitchenUsage_createdBy")
+  foodInspection_createdBy_links               FoodInspection[]          @relation("FoodInspection_createdBy")
+  foodInspection_checkedBy_links               FoodInspection[]          @relation("FoodInspection_checkedBy")
+  foodInspection_responsible_links             FoodInspection[]          @relation("FoodInspection_responsible")
+  foodSample_createdBy_links                   FoodSample[]              @relation("FoodSample_createdBy")
+  foodSample_disposedBy_links                  FoodSample[]              @relation("FoodSample_disposedBy")
+  notification_createdBy_links                 Notification[]            @relation("Notification_createdBy")
+  notificationRecipient_user_links             NotificationRecipient[]   @relation("NotificationRecipient_user")
+  idempotencyRequest_user_links                IdempotencyRequest[]      @relation("IdempotencyRequest_user")
 
   @@unique([id, schoolId])
   @@index([schoolId, isActive])
@@ -139,24 +223,30 @@ model AcademicYear {
 }
 
 model Classroom {
-  id             String             @id @default(uuid()) @db.Uuid
-  schoolId       String             @map("school_id") @db.Uuid
-  academicYearId String             @map("academic_year_id") @db.Uuid
-  code           String             @db.VarChar(30)
-  name           String             @db.VarChar(100)
-  ageGroup       AgeGroup           @map("age_group")
-  capacity       Int                @default(30)
-  school         School             @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  academicYear   AcademicYear       @relation(fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict)
-  teachers       ClassroomTeacher[]
-  enrollments    Enrollment[]
-  menuLinks      MenuClassroom[]
-  attendance     Attendance[]
+  id                             String             @id @default(uuid()) @db.Uuid
+  schoolId                       String             @map("school_id") @db.Uuid
+  academicYearId                 String             @map("academic_year_id") @db.Uuid
+  code                           String             @db.VarChar(30)
+  name                           String             @db.VarChar(100)
+  ageGroup                       AgeGroup           @map("age_group")
+  capacity                       Int                @default(30)
+  school                         School             @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  academicYear                   AcademicYear       @relation(fields: [academicYearId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  teachers                       ClassroomTeacher[]
+  enrollments                    Enrollment[]
+  menuLinks                      MenuClassroom[]
+  attendance                     Attendance[]
+  isActive                       Boolean            @default(true) @map("is_active")
+  inactiveFrom                   DateTime?          @map("inactive_from") @db.Date
+  ageGroupDefinition             AgeGroupDefinition @relation("Classroom_ageGroupDefinition", fields: [ageGroup], references: [code], onDelete: Restrict)
+  mealAttendance_classroom_links MealAttendance[]   @relation("MealAttendance_classroom")
+  mealCount_classroom_links      MealCount[]        @relation("MealCount_classroom")
 
   @@unique([schoolId, academicYearId, code])
   @@unique([id, schoolId])
   @@unique([id, schoolId, ageGroup])
   @@index([academicYearId, schoolId])
+  @@index([ageGroup])
   @@map("classrooms")
 }
 
@@ -174,23 +264,29 @@ model ClassroomTeacher {
 }
 
 model Child {
-  id             String         @id @default(uuid()) @db.Uuid
-  schoolId       String         @map("school_id") @db.Uuid
-  code           String         @db.VarChar(30)
-  fullName       String         @map("full_name") @db.VarChar(150)
-  dateOfBirth    DateTime       @map("date_of_birth") @db.Date
-  gender         Gender
-  medicalNotes   String?        @map("medical_notes") @db.Text
-  isActive       Boolean        @default(true) @map("is_active")
-  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
-  school         School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  enrollments    Enrollment[]
-  guardians      GuardianChild[]
-  allergies      ChildAllergen[]
-  attendance     Attendance[]
-  mealRecords    MealRecord[]
-  growthRecords  GrowthRecord[]
+  id                                String                  @id @default(uuid()) @db.Uuid
+  schoolId                          String                  @map("school_id") @db.Uuid
+  code                              String                  @db.VarChar(30)
+  fullName                          String                  @map("full_name") @db.VarChar(150)
+  dateOfBirth                       DateTime                @map("date_of_birth") @db.Date
+  gender                            Gender
+  medicalNotes                      String?                 @map("medical_notes") @db.Text
+  isActive                          Boolean                 @default(true) @map("is_active")
+  createdAt                         DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                         DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+  school                            School                  @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  enrollments                       Enrollment[]
+  guardians                         GuardianChild[]
+  allergies                         ChildAllergen[]
+  attendance                        Attendance[]
+  mealRecords                       MealRecord[]
+  growthRecords                     GrowthRecord[]
+  inactiveFrom                      DateTime?               @map("inactive_from") @db.Date
+  childDiet_child_links             ChildDiet[]             @relation("ChildDiet_child")
+  specialMealAssignment_child_links SpecialMealAssignment[] @relation("SpecialMealAssignment_child")
+  mealAttendance_child_links        MealAttendance[]        @relation("MealAttendance_child")
+  mealCountItem_child_links         MealCountItem[]         @relation("MealCountItem_child")
+  mealConsumption_child_links       MealConsumption[]       @relation("MealConsumption_child")
 
   @@unique([schoolId, code])
   @@unique([id, schoolId])
@@ -215,61 +311,78 @@ model Enrollment {
 }
 
 model GuardianChild {
-  guardianId     String     @map("guardian_id") @db.Uuid
-  childId        String     @map("child_id") @db.Uuid
-  schoolId       String     @map("school_id") @db.Uuid
-  relationship   String     @db.VarChar(50)
-  isPrimary      Boolean    @default(false) @map("is_primary")
-  guardian       User       @relation(fields: [guardianId, schoolId], references: [id, schoolId], onDelete: Restrict)
-  child          Child      @relation(fields: [childId, schoolId], references: [id, schoolId], onDelete: Restrict)
-  feedback       Feedback[]
+  guardianId                         String           @map("guardian_id") @db.Uuid
+  childId                            String           @map("child_id") @db.Uuid
+  schoolId                           String           @map("school_id") @db.Uuid
+  relationship                       String           @db.VarChar(50)
+  isPrimary                          Boolean          @default(false) @map("is_primary")
+  guardian                           User             @relation(fields: [guardianId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  child                              Child            @relation(fields: [childId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  feedback                           Feedback[]
+  verifiedAt                         DateTime?        @map("verified_at") @db.Timestamptz(3)
+  verifiedById                       String?          @map("verified_by_id") @db.Uuid
+  verifiedBy                         User?            @relation("GuardianChild_verifiedBy", fields: [verifiedById], references: [id], onDelete: Restrict)
+  absenceRequest_guardianChild_links AbsenceRequest[] @relation("AbsenceRequest_guardianChild")
 
   @@id([guardianId, childId])
   @@unique([guardianId, childId, schoolId])
   @@index([childId, schoolId])
+  @@index([verifiedById])
   @@map("guardian_children")
 }
 
 model Allergen {
-  id          String               @id @default(uuid()) @db.Uuid
-  code        String               @unique @db.VarChar(30)
-  name        String               @db.VarChar(100)
-  children    ChildAllergen[]
-  ingredients IngredientAllergen[]
+  id                                       String                      @id @default(uuid()) @db.Uuid
+  code                                     String                      @unique @db.VarChar(30)
+  name                                     String                      @db.VarChar(100)
+  children                                 ChildAllergen[]
+  ingredients                              IngredientAllergen[]
+  ingredientVersionAllergen_allergen_links IngredientVersionAllergen[] @relation("IngredientVersionAllergen_allergen")
 
   @@map("allergens")
 }
 
 model ChildAllergen {
-  childId   String          @map("child_id") @db.Uuid
-  allergenId String         @map("allergen_id") @db.Uuid
-  severity  AllergySeverity
-  notes     String?         @db.Text
-  child     Child           @relation(fields: [childId], references: [id], onDelete: Restrict)
-  allergen  Allergen        @relation(fields: [allergenId], references: [id], onDelete: Restrict)
+  childId       String          @map("child_id") @db.Uuid
+  allergenId    String          @map("allergen_id") @db.Uuid
+  severity      AllergySeverity
+  notes         String?         @db.Text
+  child         Child           @relation(fields: [childId], references: [id], onDelete: Restrict)
+  allergen      Allergen        @relation(fields: [allergenId], references: [id], onDelete: Restrict)
+  confirmedById String?         @map("confirmed_by_id") @db.Uuid
+  confirmedAt   DateTime?       @map("confirmed_at") @db.Timestamptz(3)
+  source        String?         @map("source") @db.VarChar(500)
+  confirmedBy   User?           @relation("ChildAllergen_confirmedBy", fields: [confirmedById], references: [id], onDelete: Restrict)
 
   @@id([childId, allergenId])
   @@index([allergenId])
+  @@index([confirmedById])
   @@map("child_allergens")
 }
 
 model Ingredient {
-  id             String               @id @default(uuid()) @db.Uuid
-  code           String               @unique @db.VarChar(30)
-  name           String               @db.VarChar(150)
-  energyKcal     Decimal              @map("energy_kcal") @db.Decimal(10, 2)
-  proteinGrams   Decimal              @map("protein_grams") @db.Decimal(10, 3)
-  fatGrams       Decimal              @map("fat_grams") @db.Decimal(10, 3)
-  carbGrams      Decimal              @map("carb_grams") @db.Decimal(10, 3)
-  fiberGrams     Decimal              @default(0) @map("fiber_grams") @db.Decimal(10, 3)
-  calciumMg      Decimal              @default(0) @map("calcium_mg") @db.Decimal(10, 3)
-  ironMg         Decimal              @default(0) @map("iron_mg") @db.Decimal(10, 3)
-  edibleRatio    Decimal              @default(1) @map("edible_ratio") @db.Decimal(5, 4)
-  isActive       Boolean              @default(true) @map("is_active")
-  allergens      IngredientAllergen[]
-  dishIngredients DishIngredient[]
-  receiptItems   StockReceiptItem[]
-  issueItems     StockIssueItem[]
+  id                                 String               @id @default(uuid()) @db.Uuid
+  code                               String               @unique @db.VarChar(30)
+  name                               String               @db.VarChar(150)
+  energyKcal                         Decimal?             @map("energy_kcal") @db.Decimal(10, 2)
+  proteinGrams                       Decimal?             @map("protein_grams") @db.Decimal(10, 3)
+  fatGrams                           Decimal?             @map("fat_grams") @db.Decimal(10, 3)
+  carbGrams                          Decimal?             @map("carb_grams") @db.Decimal(10, 3)
+  fiberGrams                         Decimal?             @map("fiber_grams") @db.Decimal(10, 3)
+  calciumMg                          Decimal?             @map("calcium_mg") @db.Decimal(10, 3)
+  ironMg                             Decimal?             @map("iron_mg") @db.Decimal(10, 3)
+  edibleRatio                        Decimal?             @map("edible_ratio") @db.Decimal(5, 4)
+  isActive                           Boolean              @default(true) @map("is_active")
+  allergens                          IngredientAllergen[]
+  dishIngredients                    DishIngredient[]
+  receiptItems                       StockReceiptItem[]
+  issueItems                         StockIssueItem[]
+  category                           String?              @map("category") @db.VarChar(100)
+  standardUnit                       String               @default("g") @map("standard_unit") @db.VarChar(20)
+  nutritionSource                    String?              @map("nutrition_source") @db.VarChar(500)
+  nutritionUpdatedAt                 DateTime?            @map("nutrition_updated_at") @db.Timestamptz(3)
+  allergenKnowledge                  KnowledgeStatus      @default(UNKNOWN) @map("allergen_knowledge")
+  ingredientVersion_ingredient_links IngredientVersion[]  @relation("IngredientVersion_ingredient")
 
   @@map("ingredients")
 }
@@ -286,16 +399,19 @@ model IngredientAllergen {
 }
 
 model Dish {
-  id           String           @id @default(uuid()) @db.Uuid
-  schoolId     String           @map("school_id") @db.Uuid
-  code         String           @db.VarChar(30)
-  name         String           @db.VarChar(150)
-  yieldGrams   Decimal          @map("yield_grams") @db.Decimal(12, 3)
-  instructions String?          @db.Text
-  isActive     Boolean          @default(true) @map("is_active")
-  school       School           @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  ingredients  DishIngredient[]
-  menuDishes   MenuDish[]
+  id                     String           @id @default(uuid()) @db.Uuid
+  schoolId               String           @map("school_id") @db.Uuid
+  code                   String           @db.VarChar(30)
+  name                   String           @db.VarChar(150)
+  yieldGrams             Decimal          @map("yield_grams") @db.Decimal(12, 3)
+  instructions           String?          @db.Text
+  isActive               Boolean          @default(true) @map("is_active")
+  school                 School           @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  ingredients            DishIngredient[]
+  menuDishes             MenuDish[]
+  photoUrl               String?          @map("photo_url") @db.VarChar(1000)
+  suitableMeals          MealType[]       @default([]) @map("suitable_meals")
+  dishVersion_dish_links DishVersion[]    @relation("DishVersion_dish")
 
   @@unique([schoolId, code])
   @@unique([id, schoolId])
@@ -315,41 +431,52 @@ model DishIngredient {
 }
 
 model NutritionStandard {
-  id             String   @id @default(uuid()) @db.Uuid
-  code           String   @unique @db.VarChar(40)
-  name           String   @db.VarChar(150)
-  ageGroup       AgeGroup @map("age_group")
-  effectiveFrom  DateTime @map("effective_from") @db.Date
-  energyMinKcal  Decimal  @map("energy_min_kcal") @db.Decimal(10, 2)
-  energyMaxKcal  Decimal  @map("energy_max_kcal") @db.Decimal(10, 2)
-  proteinMinGrams Decimal @map("protein_min_grams") @db.Decimal(10, 3)
-  fatMinGrams    Decimal  @map("fat_min_grams") @db.Decimal(10, 3)
-  carbMinGrams   Decimal  @map("carb_min_grams") @db.Decimal(10, 3)
-  source         String   @db.VarChar(500)
+  id                 String             @id @default(uuid()) @db.Uuid
+  code               String             @unique @db.VarChar(40)
+  name               String             @db.VarChar(150)
+  ageGroup           AgeGroup           @map("age_group")
+  effectiveFrom      DateTime           @map("effective_from") @db.Date
+  energyMinKcal      Decimal?           @map("energy_min_kcal") @db.Decimal(10, 2)
+  energyMaxKcal      Decimal?           @map("energy_max_kcal") @db.Decimal(10, 2)
+  proteinMinGrams    Decimal?           @map("protein_min_grams") @db.Decimal(10, 3)
+  fatMinGrams        Decimal?           @map("fat_min_grams") @db.Decimal(10, 3)
+  carbMinGrams       Decimal?           @map("carb_min_grams") @db.Decimal(10, 3)
+  source             String             @db.VarChar(500)
+  period             TargetPeriod       @default(DAY) @map("period")
+  mealType           MealType?          @map("meal_type")
+  effectiveTo        DateTime?          @map("effective_to") @db.Date
+  confirmedById      String?            @map("confirmed_by_id") @db.Uuid
+  confirmedAt        DateTime?          @map("confirmed_at") @db.Timestamptz(3)
+  confirmedBy        User?              @relation("NutritionStandard_confirmedBy", fields: [confirmedById], references: [id], onDelete: Restrict)
+  ageGroupDefinition AgeGroupDefinition @relation("NutritionStandard_ageGroupDefinition", fields: [ageGroup], references: [code], onDelete: Restrict)
 
-  @@unique([ageGroup, effectiveFrom])
+  @@index([ageGroup, effectiveFrom])
+  @@index([confirmedById])
+  @@index([ageGroup])
   @@map("nutrition_standards")
 }
 
 model Menu {
-  id           String       @id @default(uuid()) @db.Uuid
-  schoolId     String       @map("school_id") @db.Uuid
-  serviceDate  DateTime     @map("service_date") @db.Date
-  ageGroup     AgeGroup     @map("age_group")
-  status       MenuStatus   @default(DRAFT)
-  createdById  String       @map("created_by_id") @db.Uuid
-  approvedById String?      @map("approved_by_id") @db.Uuid
-  approvedAt   DateTime?    @map("approved_at") @db.Timestamptz(3)
-  notes        String?      @db.Text
-  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
-  school       School       @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  createdBy    User         @relation("MenuCreator", fields: [createdById, schoolId], references: [id, schoolId], onDelete: Restrict)
-  approvedBy   User?        @relation("MenuApprover", fields: [approvedById, schoolId], references: [id, schoolId], onDelete: Restrict)
-  meals        MenuMeal[]
-  classrooms   MenuClassroom[]
-  stockIssues  StockIssue[]
-  feedback     Feedback[]
+  id                     String             @id @default(uuid()) @db.Uuid
+  schoolId               String             @map("school_id") @db.Uuid
+  serviceDate            DateTime           @map("service_date") @db.Date
+  ageGroup               AgeGroup           @map("age_group")
+  status                 MenuStatus         @default(DRAFT)
+  createdById            String             @map("created_by_id") @db.Uuid
+  approvedById           String?            @map("approved_by_id") @db.Uuid
+  approvedAt             DateTime?          @map("approved_at") @db.Timestamptz(3)
+  notes                  String?            @db.Text
+  createdAt              DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  school                 School             @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy              User               @relation("MenuCreator", fields: [createdById, schoolId], references: [id, schoolId], onDelete: Restrict)
+  approvedBy             User?              @relation("MenuApprover", fields: [approvedById, schoolId], references: [id, schoolId], onDelete: Restrict)
+  meals                  MenuMeal[]
+  classrooms             MenuClassroom[]
+  stockIssues            StockIssue[]
+  feedback               Feedback[]
+  ageGroupDefinition     AgeGroupDefinition @relation("Menu_ageGroupDefinition", fields: [ageGroup], references: [code], onDelete: Restrict)
+  menuVersion_menu_links MenuVersion[]      @relation("MenuVersion_menu")
 
   @@unique([schoolId, serviceDate, ageGroup])
   @@unique([id, schoolId])
@@ -357,18 +484,20 @@ model Menu {
   @@index([createdById, schoolId])
   @@index([approvedById, schoolId])
   @@index([schoolId, status, serviceDate])
+  @@index([ageGroup])
   @@map("menus")
 }
 
 model MenuMeal {
-  id        String       @id @default(uuid()) @db.Uuid
-  menuId    String       @map("menu_id") @db.Uuid
-  schoolId  String       @map("school_id") @db.Uuid
-  mealType  MealType     @map("meal_type")
-  servingAt String?      @map("serving_at") @db.VarChar(5)
-  menu      Menu         @relation(fields: [menuId, schoolId], references: [id, schoolId], onDelete: Restrict)
-  dishes    MenuDish[]
-  records   MealRecord[]
+  id                                   String            @id @default(uuid()) @db.Uuid
+  menuId                               String            @map("menu_id") @db.Uuid
+  schoolId                             String            @map("school_id") @db.Uuid
+  mealType                             MealType          @map("meal_type")
+  servingAt                            String?           @map("serving_at") @db.VarChar(5)
+  menu                                 Menu              @relation(fields: [menuId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  dishes                               MenuDish[]
+  records                              MealRecord[]
+  menuVersionMeal_legacyMenuMeal_links MenuVersionMeal[] @relation("MenuVersionMeal_legacyMenuMeal")
 
   @@unique([menuId, mealType])
   @@unique([id, schoolId])
@@ -376,12 +505,12 @@ model MenuMeal {
 }
 
 model MenuDish {
-  menuMealId   String   @map("menu_meal_id") @db.Uuid
-  dishId       String   @map("dish_id") @db.Uuid
-  schoolId     String   @map("school_id") @db.Uuid
-  portionFactor Decimal @default(1) @map("portion_factor") @db.Decimal(8, 3)
-  meal         MenuMeal @relation(fields: [menuMealId, schoolId], references: [id, schoolId], onDelete: Restrict)
-  dish         Dish     @relation(fields: [dishId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  menuMealId    String   @map("menu_meal_id") @db.Uuid
+  dishId        String   @map("dish_id") @db.Uuid
+  schoolId      String   @map("school_id") @db.Uuid
+  portionFactor Decimal  @default(1) @map("portion_factor") @db.Decimal(8, 3)
+  meal          MenuMeal @relation(fields: [menuMealId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  dish          Dish     @relation(fields: [dishId, schoolId], references: [id, schoolId], onDelete: Restrict)
 
   @@id([menuMealId, dishId])
   @@index([dishId, schoolId])
@@ -452,16 +581,17 @@ model GrowthRecord {
 }
 
 model Supplier {
-  id           String         @id @default(uuid()) @db.Uuid
-  schoolId     String         @map("school_id") @db.Uuid
-  code         String         @db.VarChar(30)
-  name         String         @db.VarChar(150)
-  contactName  String?        @map("contact_name") @db.VarChar(100)
-  phone        String?        @db.VarChar(30)
-  address      String?        @db.VarChar(500)
-  isActive     Boolean        @default(true) @map("is_active")
-  school       School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  receipts     StockReceipt[]
+  id                              String             @id @default(uuid()) @db.Uuid
+  schoolId                        String             @map("school_id") @db.Uuid
+  code                            String             @db.VarChar(30)
+  name                            String             @db.VarChar(150)
+  contactName                     String?            @map("contact_name") @db.VarChar(100)
+  phone                           String?            @db.VarChar(30)
+  address                         String?            @db.VarChar(500)
+  isActive                        Boolean            @default(true) @map("is_active")
+  school                          School             @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  receipts                        StockReceipt[]
+  shoppingListItem_supplier_links ShoppingListItem[] @relation("ShoppingListItem_supplier")
 
   @@unique([schoolId, code])
   @@unique([id, schoolId])
@@ -469,90 +599,119 @@ model Supplier {
 }
 
 model StockReceipt {
-  id           String             @id @default(uuid()) @db.Uuid
-  schoolId     String             @map("school_id") @db.Uuid
-  code         String             @db.VarChar(40)
-  supplierId   String             @map("supplier_id") @db.Uuid
-  receivedById String             @map("received_by_id") @db.Uuid
-  receivedAt   DateTime           @map("received_at") @db.Timestamptz(3)
-  notes        String?            @db.Text
-  supplier     Supplier           @relation(fields: [supplierId, schoolId], references: [id, schoolId], onDelete: Restrict)
-  receivedBy   User               @relation(fields: [receivedById, schoolId], references: [id, schoolId], onDelete: Restrict)
-  items        StockReceiptItem[]
+  id             String             @id @default(uuid()) @db.Uuid
+  schoolId       String             @map("school_id") @db.Uuid
+  code           String             @db.VarChar(40)
+  supplierId     String             @map("supplier_id") @db.Uuid
+  receivedById   String             @map("received_by_id") @db.Uuid
+  receivedAt     DateTime           @map("received_at") @db.Timestamptz(3)
+  notes          String?            @db.Text
+  supplier       Supplier           @relation(fields: [supplierId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  receivedBy     User               @relation(fields: [receivedById, schoolId], references: [id, schoolId], onDelete: Restrict)
+  items          StockReceiptItem[]
+  status         DocumentStatus     @default(DRAFT) @map("status")
+  revision       Int                @default(1) @map("revision")
+  legacyImported Boolean            @default(false) @map("legacy_imported")
+  confirmedAt    DateTime?          @map("confirmed_at") @db.Timestamptz(3)
+  confirmedById  String?            @map("confirmed_by_id") @db.Uuid
+  idempotencyKey String?            @unique @map("idempotency_key") @db.VarChar(150)
+  confirmedBy    User?              @relation("StockReceipt_confirmedBy", fields: [confirmedById, schoolId], references: [id, schoolId], onDelete: Restrict)
 
   @@unique([schoolId, code])
   @@unique([id, schoolId])
   @@index([supplierId, schoolId])
   @@index([receivedById, schoolId])
+  @@index([confirmedById, schoolId])
   @@map("stock_receipts")
 }
 
 model StockReceiptItem {
-  id             String           @id @default(uuid()) @db.Uuid
-  stockReceiptId String           @map("stock_receipt_id") @db.Uuid
-  schoolId       String           @map("school_id") @db.Uuid
-  ingredientId   String           @map("ingredient_id") @db.Uuid
-  batchCode      String           @map("batch_code") @db.VarChar(50)
-  quantityGrams  Decimal          @map("quantity_grams") @db.Decimal(14, 3)
-  unitPricePerKg Decimal          @map("unit_price_per_kg") @db.Decimal(14, 2)
-  expiresOn      DateTime         @map("expires_on") @db.Date
-  receipt        StockReceipt     @relation(fields: [stockReceiptId, schoolId], references: [id, schoolId], onDelete: Restrict)
-  ingredient     Ingredient       @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
-  issueItems     StockIssueItem[]
+  id                               String                 @id @default(uuid()) @db.Uuid
+  stockReceiptId                   String                 @map("stock_receipt_id") @db.Uuid
+  schoolId                         String                 @map("school_id") @db.Uuid
+  ingredientId                     String                 @map("ingredient_id") @db.Uuid
+  batchCode                        String                 @map("batch_code") @db.VarChar(50)
+  quantityGrams                    Decimal                @map("quantity_grams") @db.Decimal(14, 3)
+  unitPricePerKg                   Decimal                @map("unit_price_per_kg") @db.Decimal(14, 2)
+  expiresOn                        DateTime               @map("expires_on") @db.Date
+  receipt                          StockReceipt           @relation(fields: [stockReceiptId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  ingredient                       Ingredient             @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  issueItems                       StockIssueItem[]
+  lockVersion                      Int                    @default(0) @map("lock_version")
+  inventoryReservation_batch_links InventoryReservation[] @relation("InventoryReservation_batch")
+  stockAdjustmentItem_batch_links  StockAdjustmentItem[]  @relation("StockAdjustmentItem_batch")
+  foodInspection_batch_links       FoodInspection[]       @relation("FoodInspection_batch")
 
   @@unique([stockReceiptId, ingredientId, batchCode])
   @@unique([id, schoolId, ingredientId])
+  @@unique([id, schoolId])
   @@index([ingredientId, expiresOn])
   @@map("stock_receipt_items")
 }
 
 model StockIssue {
-  id         String           @id @default(uuid()) @db.Uuid
-  schoolId   String           @map("school_id") @db.Uuid
-  code       String           @db.VarChar(40)
-  issuedById String           @map("issued_by_id") @db.Uuid
-  menuId     String?          @map("menu_id") @db.Uuid
-  issuedAt   DateTime         @map("issued_at") @db.Timestamptz(3)
-  notes      String?          @db.Text
-  issuedBy   User             @relation(fields: [issuedById, schoolId], references: [id, schoolId], onDelete: Restrict)
-  menu       Menu?            @relation(fields: [menuId, schoolId], references: [id, schoolId], onDelete: Restrict)
-  items      StockIssueItem[]
+  id                              String            @id @default(uuid()) @db.Uuid
+  schoolId                        String            @map("school_id") @db.Uuid
+  code                            String            @db.VarChar(40)
+  issuedById                      String            @map("issued_by_id") @db.Uuid
+  menuId                          String?           @map("menu_id") @db.Uuid
+  issuedAt                        DateTime          @map("issued_at") @db.Timestamptz(3)
+  notes                           String?           @db.Text
+  issuedBy                        User              @relation(fields: [issuedById, schoolId], references: [id, schoolId], onDelete: Restrict)
+  menu                            Menu?             @relation(fields: [menuId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  items                           StockIssueItem[]
+  status                          DocumentStatus    @default(DRAFT) @map("status")
+  revision                        Int               @default(1) @map("revision")
+  legacyImported                  Boolean           @default(false) @map("legacy_imported")
+  confirmedAt                     DateTime?         @map("confirmed_at") @db.Timestamptz(3)
+  confirmedById                   String?           @map("confirmed_by_id") @db.Uuid
+  idempotencyKey                  String?           @unique @map("idempotency_key") @db.VarChar(150)
+  confirmedBy                     User?             @relation("StockIssue_confirmedBy", fields: [confirmedById, schoolId], references: [id, schoolId], onDelete: Restrict)
+  stockReturn_originalIssue_links StockReturn[]     @relation("StockReturn_originalIssue")
+  mealCountVersionId              String?           @map("meal_count_version_id") @db.Uuid
+  countVersion                    MealCountVersion? @relation("StockIssue_countVersion", fields: [mealCountVersionId, schoolId], references: [id, schoolId], onDelete: Restrict)
 
   @@unique([schoolId, code])
   @@unique([id, schoolId])
   @@index([issuedById, schoolId])
   @@index([menuId, schoolId])
+  @@index([confirmedById, schoolId])
+  @@index([mealCountVersionId, schoolId])
   @@map("stock_issues")
 }
 
 model StockIssueItem {
-  id             String           @id @default(uuid()) @db.Uuid
-  stockIssueId   String           @map("stock_issue_id") @db.Uuid
-  schoolId       String           @map("school_id") @db.Uuid
-  ingredientId   String           @map("ingredient_id") @db.Uuid
-  receiptItemId  String           @map("receipt_item_id") @db.Uuid
-  quantityGrams  Decimal          @map("quantity_grams") @db.Decimal(14, 3)
-  issue          StockIssue       @relation(fields: [stockIssueId, schoolId], references: [id, schoolId], onDelete: Restrict)
-  ingredient     Ingredient       @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
-  receiptItem    StockReceiptItem @relation(fields: [receiptItemId, schoolId, ingredientId], references: [id, schoolId, ingredientId], onDelete: Restrict)
+  id                                        String                @id @default(uuid()) @db.Uuid
+  stockIssueId                              String                @map("stock_issue_id") @db.Uuid
+  schoolId                                  String                @map("school_id") @db.Uuid
+  ingredientId                              String                @map("ingredient_id") @db.Uuid
+  receiptItemId                             String                @map("receipt_item_id") @db.Uuid
+  quantityGrams                             Decimal               @map("quantity_grams") @db.Decimal(14, 3)
+  issue                                     StockIssue            @relation(fields: [stockIssueId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  ingredient                                Ingredient            @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  receiptItem                               StockReceiptItem      @relation(fields: [receiptItemId, schoolId, ingredientId], references: [id, schoolId, ingredientId], onDelete: Restrict)
+  stockReturnItem_sourceIssueItem_links     StockReturnItem[]     @relation("StockReturnItem_sourceIssueItem")
+  stockAdjustmentItem_sourceIssueItem_links StockAdjustmentItem[] @relation("StockAdjustmentItem_sourceIssueItem")
+  kitchenUsage_sourceIssueItem_links        KitchenUsage[]        @relation("KitchenUsage_sourceIssueItem")
 
   @@unique([stockIssueId, receiptItemId])
+  @@unique([id, schoolId, ingredientId])
   @@index([receiptItemId, schoolId, ingredientId])
   @@index([ingredientId])
   @@map("stock_issue_items")
 }
 
 model Feedback {
-  id         String        @id @default(uuid()) @db.Uuid
-  schoolId   String        @map("school_id") @db.Uuid
-  guardianId String        @map("guardian_id") @db.Uuid
-  childId    String        @map("child_id") @db.Uuid
-  menuId     String        @map("menu_id") @db.Uuid
-  rating     Int
-  comment    String?       @db.Text
-  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  id            String        @id @default(uuid()) @db.Uuid
+  schoolId      String        @map("school_id") @db.Uuid
+  guardianId    String        @map("guardian_id") @db.Uuid
+  childId       String        @map("child_id") @db.Uuid
+  menuId        String        @map("menu_id") @db.Uuid
+  rating        Int
+  comment       String?       @db.Text
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   guardianChild GuardianChild @relation(fields: [guardianId, childId, schoolId], references: [guardianId, childId, schoolId], onDelete: Restrict)
-  menu       Menu          @relation(fields: [menuId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  menu          Menu          @relation(fields: [menuId, schoolId], references: [id, schoolId], onDelete: Restrict)
 
   @@unique([guardianId, childId, menuId])
   @@index([menuId, schoolId])
@@ -575,4 +734,1125 @@ model AuditLog {
   @@index([actorId])
   @@index([entityType, entityId])
   @@map("audit_logs")
+}
+
+enum KnowledgeStatus {
+  UNKNOWN
+  DECLARED
+  VERIFIED
+}
+
+enum RevisionStatus {
+  DRAFT
+  RELEASED
+}
+
+enum DocumentStatus {
+  DRAFT
+  CONFIRMED
+  CANCELLED
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum EatingStatus {
+  FINISHED
+  PARTIAL
+  SKIPPED
+  UNKNOWN
+}
+
+enum TargetPeriod {
+  DAY
+  MEAL
+}
+
+enum ApprovalAction {
+  SUBMIT
+  APPROVE
+  RETURN
+  PUBLISH
+}
+
+enum PreparationStatus {
+  PLANNED
+  PREPARING
+  COMPLETED
+  CANCELLED
+}
+
+enum InspectionStage {
+  RECEIVING
+  BEFORE_PREPARATION
+  BEFORE_SERVING
+}
+
+enum InspectionResult {
+  INCOMPLETE
+  PASS
+  FAIL
+}
+
+enum SampleStatus {
+  STORED
+  DISPOSED
+}
+
+enum AdjustmentKind {
+  WASTE
+  CORRECTION_IN
+  CORRECTION_OUT
+}
+
+enum DietStatus {
+  PENDING
+  CONFIRMED
+  INACTIVE
+}
+
+enum AssignmentStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+enum ReservationStatus {
+  ACTIVE
+  RELEASED
+  CONSUMED
+}
+
+enum OperationStatus {
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum NotificationKind {
+  MENU_REVIEW
+  MENU_PUBLISHED
+  MEAL_COUNT_CHANGED
+  ABSENCE
+  STOCK_ALERT
+  GENERAL
+}
+
+model AgeGroupDefinition {
+  code                                       AgeGroup            @id
+  name                                       String              @db.VarChar(100)
+  minMonths                                  Int?                @map("min_months")
+  maxMonths                                  Int?                @map("max_months")
+  confirmedAt                                DateTime?           @map("confirmed_at") @db.Timestamptz(3)
+  classroom_ageGroupDefinition_links         Classroom[]         @relation("Classroom_ageGroupDefinition")
+  menu_ageGroupDefinition_links              Menu[]              @relation("Menu_ageGroupDefinition")
+  nutritionStandard_ageGroupDefinition_links NutritionStandard[] @relation("NutritionStandard_ageGroupDefinition")
+
+  @@map("age_groups")
+}
+
+model SchoolPolicy {
+  id                   String    @id @default(uuid()) @db.Uuid
+  schoolId             String    @map("school_id") @db.Uuid
+  createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision             Int       @default(1) @map("revision")
+  legacyImported       Boolean   @default(false) @map("legacy_imported")
+  createdById          String?   @map("created_by_id") @db.Uuid
+  versionNo            Int       @map("version_no")
+  mealCutoffs          Json?     @map("meal_cutoffs")
+  sampleRetentionHours Int?      @map("sample_retention_hours")
+  inspectionTemplate   Json?     @map("inspection_template")
+  confirmedAt          DateTime? @map("confirmed_at") @db.Timestamptz(3)
+  confirmedById        String?   @map("confirmed_by_id") @db.Uuid
+  source               String?   @map("source") @db.VarChar(500)
+  school               School    @relation("SchoolPolicy_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy            User?     @relation("SchoolPolicy_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  confirmedBy          User?     @relation("SchoolPolicy_confirmedBy", fields: [confirmedById, schoolId], references: [id, schoolId], onDelete: Restrict)
+
+  @@unique([id, schoolId])
+  @@unique([schoolId, versionNo])
+  @@index([schoolId])
+  @@index([createdById])
+  @@index([confirmedById, schoolId])
+  @@map("school_policies")
+}
+
+model UserSession {
+  id             String    @id @default(uuid()) @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision       Int       @default(1) @map("revision")
+  legacyImported Boolean   @default(false) @map("legacy_imported")
+  userId         String    @map("user_id") @db.Uuid
+  tokenHash      String    @unique @map("token_hash") @db.VarChar(128)
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(3)
+  deviceLabel    String?   @map("device_label") @db.VarChar(150)
+  user           User      @relation("UserSession_user", fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@map("user_sessions")
+}
+
+model ChildDiet {
+  id             String     @id @default(uuid()) @db.Uuid
+  schoolId       String     @map("school_id") @db.Uuid
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision       Int        @default(1) @map("revision")
+  legacyImported Boolean    @default(false) @map("legacy_imported")
+  createdById    String?    @map("created_by_id") @db.Uuid
+  childId        String     @map("child_id") @db.Uuid
+  code           String     @map("code") @db.VarChar(60)
+  description    String     @map("description") @db.VarChar(500)
+  status         DietStatus @default(PENDING) @map("status")
+  effectiveFrom  DateTime   @map("effective_from") @db.Date
+  effectiveTo    DateTime?  @map("effective_to") @db.Date
+  confirmedById  String?    @map("confirmed_by_id") @db.Uuid
+  confirmedAt    DateTime?  @map("confirmed_at") @db.Timestamptz(3)
+  source         String?    @map("source") @db.VarChar(500)
+  school         School     @relation("ChildDiet_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy      User?      @relation("ChildDiet_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  child          Child      @relation("ChildDiet_child", fields: [childId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  confirmedBy    User?      @relation("ChildDiet_confirmedBy", fields: [confirmedById, schoolId], references: [id, schoolId], onDelete: Restrict)
+
+  @@unique([id, schoolId])
+  @@unique([childId, code, effectiveFrom])
+  @@index([schoolId])
+  @@index([createdById])
+  @@index([childId, schoolId])
+  @@index([confirmedById, schoolId])
+  @@map("child_diets")
+}
+
+model IngredientVersion {
+  id                                                String                      @id @default(uuid()) @db.Uuid
+  createdAt                                         DateTime                    @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision                                          Int                         @default(1) @map("revision")
+  legacyImported                                    Boolean                     @default(false) @map("legacy_imported")
+  createdById                                       String?                     @map("created_by_id") @db.Uuid
+  ingredientId                                      String                      @map("ingredient_id") @db.Uuid
+  versionNo                                         Int                         @map("version_no")
+  name                                              String                      @map("name") @db.VarChar(150)
+  status                                            RevisionStatus              @default(DRAFT) @map("status")
+  energyKcal                                        Decimal?                    @map("energy_kcal") @db.Decimal(16, 3)
+  proteinGrams                                      Decimal?                    @map("protein_grams") @db.Decimal(16, 3)
+  fatGrams                                          Decimal?                    @map("fat_grams") @db.Decimal(16, 3)
+  carbGrams                                         Decimal?                    @map("carb_grams") @db.Decimal(16, 3)
+  fiberGrams                                        Decimal?                    @map("fiber_grams") @db.Decimal(16, 3)
+  calciumMg                                         Decimal?                    @map("calcium_mg") @db.Decimal(16, 3)
+  ironMg                                            Decimal?                    @map("iron_mg") @db.Decimal(16, 3)
+  edibleRatio                                       Decimal?                    @map("edible_ratio") @db.Decimal(8, 6)
+  nutritionSource                                   String?                     @map("nutrition_source") @db.VarChar(500)
+  assessedAt                                        DateTime?                   @map("assessed_at") @db.Timestamptz(3)
+  allergenKnowledge                                 KnowledgeStatus             @default(UNKNOWN) @map("allergen_knowledge")
+  createdBy                                         User?                       @relation("IngredientVersion_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  ingredient                                        Ingredient                  @relation("IngredientVersion_ingredient", fields: [ingredientId], references: [id], onDelete: Restrict)
+  ingredientVersionAllergen_ingredientVersion_links IngredientVersionAllergen[] @relation("IngredientVersionAllergen_ingredientVersion")
+  dishVersionIngredient_ingredientVersion_links     DishVersionIngredient[]     @relation("DishVersionIngredient_ingredientVersion")
+  portionCalculationItem_ingredientVersion_links    PortionCalculationItem[]    @relation("PortionCalculationItem_ingredientVersion")
+  shoppingListItem_ingredientVersion_links          ShoppingListItem[]          @relation("ShoppingListItem_ingredientVersion")
+
+  @@unique([ingredientId, versionNo])
+  @@unique([id, ingredientId])
+  @@index([createdById])
+  @@index([ingredientId])
+  @@map("ingredient_versions")
+}
+
+model IngredientVersionAllergen {
+  id                  String            @id @default(uuid()) @db.Uuid
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision            Int               @default(1) @map("revision")
+  legacyImported      Boolean           @default(false) @map("legacy_imported")
+  ingredientVersionId String            @map("ingredient_version_id") @db.Uuid
+  allergenId          String            @map("allergen_id") @db.Uuid
+  ingredientVersion   IngredientVersion @relation("IngredientVersionAllergen_ingredientVersion", fields: [ingredientVersionId], references: [id], onDelete: Restrict)
+  allergen            Allergen          @relation("IngredientVersionAllergen_allergen", fields: [allergenId], references: [id], onDelete: Restrict)
+
+  @@unique([ingredientVersionId, allergenId])
+  @@index([ingredientVersionId])
+  @@index([allergenId])
+  @@map("ingredient_version_allergens")
+}
+
+model DishVersion {
+  id                                          String                  @id @default(uuid()) @db.Uuid
+  schoolId                                    String                  @map("school_id") @db.Uuid
+  createdAt                                   DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision                                    Int                     @default(1) @map("revision")
+  legacyImported                              Boolean                 @default(false) @map("legacy_imported")
+  createdById                                 String?                 @map("created_by_id") @db.Uuid
+  dishId                                      String                  @map("dish_id") @db.Uuid
+  versionNo                                   Int                     @map("version_no")
+  status                                      RevisionStatus          @default(DRAFT) @map("status")
+  name                                        String                  @map("name") @db.VarChar(150)
+  yieldGrams                                  Decimal?                @map("yield_grams") @db.Decimal(16, 3)
+  instructions                                String?                 @map("instructions") @db.VarChar(4000)
+  photoUrl                                    String?                 @map("photo_url") @db.VarChar(1000)
+  suitableMeals                               MealType[]              @default([]) @map("suitable_meals")
+  school                                      School                  @relation("DishVersion_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy                                   User?                   @relation("DishVersion_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  dish                                        Dish                    @relation("DishVersion_dish", fields: [dishId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  dishVersionIngredient_dishVersion_links     DishVersionIngredient[] @relation("DishVersionIngredient_dishVersion")
+  menuVersionDish_dishVersion_links           MenuVersionDish[]       @relation("MenuVersionDish_dishVersion")
+  specialMealAssignment_replacementDish_links SpecialMealAssignment[] @relation("SpecialMealAssignment_replacementDish")
+  foodSample_dishVersion_links                FoodSample[]            @relation("FoodSample_dishVersion")
+
+  @@unique([id, schoolId])
+  @@unique([dishId, versionNo])
+  @@index([schoolId])
+  @@index([createdById])
+  @@index([dishId, schoolId])
+  @@map("dish_versions")
+}
+
+model DishVersionIngredient {
+  id                  String            @id @default(uuid()) @db.Uuid
+  schoolId            String            @map("school_id") @db.Uuid
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision            Int               @default(1) @map("revision")
+  legacyImported      Boolean           @default(false) @map("legacy_imported")
+  dishVersionId       String            @map("dish_version_id") @db.Uuid
+  ingredientId        String            @map("ingredient_id") @db.Uuid
+  ingredientVersionId String            @map("ingredient_version_id") @db.Uuid
+  edibleGrams         Decimal?          @map("edible_grams") @db.Decimal(16, 3)
+  preparationNotes    String?           @map("preparation_notes") @db.VarChar(500)
+  school              School            @relation("DishVersionIngredient_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  dishVersion         DishVersion       @relation("DishVersionIngredient_dishVersion", fields: [dishVersionId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  ingredientVersion   IngredientVersion @relation("DishVersionIngredient_ingredientVersion", fields: [ingredientVersionId, ingredientId], references: [id, ingredientId], onDelete: Restrict)
+
+  @@unique([id, schoolId])
+  @@unique([dishVersionId, ingredientId])
+  @@index([schoolId])
+  @@index([dishVersionId, schoolId])
+  @@index([ingredientVersionId, ingredientId])
+  @@map("dish_version_ingredients")
+}
+
+model MenuVersion {
+  id                                String            @id @default(uuid()) @db.Uuid
+  schoolId                          String            @map("school_id") @db.Uuid
+  createdAt                         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision                          Int               @default(1) @map("revision")
+  legacyImported                    Boolean           @default(false) @map("legacy_imported")
+  createdById                       String?           @map("created_by_id") @db.Uuid
+  menuId                            String            @map("menu_id") @db.Uuid
+  versionNo                         Int               @map("version_no")
+  status                            MenuStatus        @default(DRAFT) @map("status")
+  needsReview                       Boolean           @default(true) @map("needs_review")
+  approvedById                      String?           @map("approved_by_id") @db.Uuid
+  approvedAt                        DateTime?         @map("approved_at") @db.Timestamptz(3)
+  publishedById                     String?           @map("published_by_id") @db.Uuid
+  publishedAt                       DateTime?         @map("published_at") @db.Timestamptz(3)
+  returnReason                      String?           @map("return_reason") @db.VarChar(500)
+  changeReason                      String?           @map("change_reason") @db.VarChar(500)
+  school                            School            @relation("MenuVersion_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy                         User?             @relation("MenuVersion_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  menu                              Menu              @relation("MenuVersion_menu", fields: [menuId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  approvedBy                        User?             @relation("MenuVersion_approvedBy", fields: [approvedById, schoolId], references: [id, schoolId], onDelete: Restrict)
+  publishedBy                       User?             @relation("MenuVersion_publishedBy", fields: [publishedById, schoolId], references: [id, schoolId], onDelete: Restrict)
+  menuVersionMeal_menuVersion_links MenuVersionMeal[] @relation("MenuVersionMeal_menuVersion")
+  menuApproval_menuVersion_links    MenuApproval[]    @relation("MenuApproval_menuVersion")
+
+  @@unique([id, schoolId])
+  @@unique([menuId, versionNo])
+  @@index([schoolId])
+  @@index([createdById])
+  @@index([menuId, schoolId])
+  @@index([approvedById, schoolId])
+  @@index([publishedById, schoolId])
+  @@map("menu_versions")
+}
+
+model MenuVersionMeal {
+  id                               String                  @id @default(uuid()) @db.Uuid
+  schoolId                         String                  @map("school_id") @db.Uuid
+  createdAt                        DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision                         Int                     @default(1) @map("revision")
+  legacyImported                   Boolean                 @default(false) @map("legacy_imported")
+  menuVersionId                    String                  @map("menu_version_id") @db.Uuid
+  mealType                         MealType                @map("meal_type")
+  servingAt                        String?                 @map("serving_at") @db.VarChar(5)
+  legacyMenuMealId                 String?                 @map("legacy_menu_meal_id") @db.Uuid
+  school                           School                  @relation("MenuVersionMeal_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  menuVersion                      MenuVersion             @relation("MenuVersionMeal_menuVersion", fields: [menuVersionId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  legacyMenuMeal                   MenuMeal?               @relation("MenuVersionMeal_legacyMenuMeal", fields: [legacyMenuMealId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  menuVersionDish_meal_links       MenuVersionDish[]       @relation("MenuVersionDish_meal")
+  specialMealAssignment_meal_links SpecialMealAssignment[] @relation("SpecialMealAssignment_meal")
+  mealCountVersion_meal_links      MealCountVersion[]      @relation("MealCountVersion_meal")
+  mealConsumption_meal_links       MealConsumption[]       @relation("MealConsumption_meal")
+  foodInspection_meal_links        FoodInspection[]        @relation("FoodInspection_meal")
+  foodSample_meal_links            FoodSample[]            @relation("FoodSample_meal")
+
+  @@unique([id, schoolId])
+  @@unique([menuVersionId, mealType])
+  @@index([schoolId])
+  @@index([menuVersionId, schoolId])
+  @@index([legacyMenuMealId, schoolId])
+  @@map("menu_version_meals")
+}
+
+model MenuVersionDish {
+  id                String          @id @default(uuid()) @db.Uuid
+  schoolId          String          @map("school_id") @db.Uuid
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision          Int             @default(1) @map("revision")
+  legacyImported    Boolean         @default(false) @map("legacy_imported")
+  menuVersionMealId String          @map("menu_version_meal_id") @db.Uuid
+  dishVersionId     String          @map("dish_version_id") @db.Uuid
+  portionFactor     Decimal         @default(1) @map("portion_factor") @db.Decimal(16, 3)
+  school            School          @relation("MenuVersionDish_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  meal              MenuVersionMeal @relation("MenuVersionDish_meal", fields: [menuVersionMealId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  dishVersion       DishVersion     @relation("MenuVersionDish_dishVersion", fields: [dishVersionId, schoolId], references: [id, schoolId], onDelete: Restrict)
+
+  @@unique([id, schoolId])
+  @@unique([menuVersionMealId, dishVersionId])
+  @@index([schoolId])
+  @@index([menuVersionMealId, schoolId])
+  @@index([dishVersionId, schoolId])
+  @@map("menu_version_dishes")
+}
+
+model MenuApproval {
+  id             String         @id @default(uuid()) @db.Uuid
+  schoolId       String         @map("school_id") @db.Uuid
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision       Int            @default(1) @map("revision")
+  legacyImported Boolean        @default(false) @map("legacy_imported")
+  createdById    String?        @map("created_by_id") @db.Uuid
+  menuVersionId  String         @map("menu_version_id") @db.Uuid
+  action         ApprovalAction @map("action")
+  reason         String?        @map("reason") @db.VarChar(500)
+  idempotencyKey String?        @unique @map("idempotency_key") @db.VarChar(150)
+  school         School         @relation("MenuApproval_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy      User?          @relation("MenuApproval_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  menuVersion    MenuVersion    @relation("MenuApproval_menuVersion", fields: [menuVersionId, schoolId], references: [id, schoolId], onDelete: Restrict)
+
+  @@unique([id, schoolId])
+  @@index([schoolId])
+  @@index([createdById])
+  @@index([menuVersionId, schoolId])
+  @@map("menu_approvals")
+}
+
+model SpecialMealAssignment {
+  id                                             String                   @id @default(uuid()) @db.Uuid
+  schoolId                                       String                   @map("school_id") @db.Uuid
+  createdAt                                      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision                                       Int                      @default(1) @map("revision")
+  legacyImported                                 Boolean                  @default(false) @map("legacy_imported")
+  createdById                                    String?                  @map("created_by_id") @db.Uuid
+  childId                                        String                   @map("child_id") @db.Uuid
+  menuVersionMealId                              String                   @map("menu_version_meal_id") @db.Uuid
+  replacementDishVersionId                       String?                  @map("replacement_dish_version_id") @db.Uuid
+  status                                         AssignmentStatus         @default(PENDING) @map("status")
+  reason                                         String                   @map("reason") @db.VarChar(500)
+  crossContactNotes                              String?                  @map("cross_contact_notes") @db.VarChar(500)
+  confirmedById                                  String?                  @map("confirmed_by_id") @db.Uuid
+  confirmedAt                                    DateTime?                @map("confirmed_at") @db.Timestamptz(3)
+  school                                         School                   @relation("SpecialMealAssignment_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy                                      User?                    @relation("SpecialMealAssignment_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  child                                          Child                    @relation("SpecialMealAssignment_child", fields: [childId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  meal                                           MenuVersionMeal          @relation("SpecialMealAssignment_meal", fields: [menuVersionMealId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  replacementDish                                DishVersion?             @relation("SpecialMealAssignment_replacementDish", fields: [replacementDishVersionId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  confirmedBy                                    User?                    @relation("SpecialMealAssignment_confirmedBy", fields: [confirmedById, schoolId], references: [id, schoolId], onDelete: Restrict)
+  mealCountItem_specialAssignment_links          MealCountItem[]          @relation("MealCountItem_specialAssignment")
+  portionCalculationItem_specialAssignment_links PortionCalculationItem[] @relation("PortionCalculationItem_specialAssignment")
+
+  @@unique([id, schoolId])
+  @@unique([childId, menuVersionMealId])
+  @@index([schoolId])
+  @@index([createdById])
+  @@index([childId, schoolId])
+  @@index([menuVersionMealId, schoolId])
+  @@index([replacementDishVersionId, schoolId])
+  @@index([confirmedById, schoolId])
+  @@map("special_meal_assignments")
+}
+
+model MealAttendance {
+  id                                  String               @id @default(uuid()) @db.Uuid
+  schoolId                            String               @map("school_id") @db.Uuid
+  createdAt                           DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision                            Int                  @default(1) @map("revision")
+  legacyImported                      Boolean              @default(false) @map("legacy_imported")
+  createdById                         String?              @map("created_by_id") @db.Uuid
+  childId                             String               @map("child_id") @db.Uuid
+  classroomId                         String               @map("classroom_id") @db.Uuid
+  serviceDate                         DateTime             @map("service_date") @db.Date
+  mealType                            MealType             @map("meal_type")
+  status                              AttendanceStatus     @default(NOT_MARKED) @map("status")
+  recordedAt                          DateTime?            @map("recorded_at") @db.Timestamptz(3)
+  changeReason                        String?              @map("change_reason") @db.VarChar(500)
+  school                              School               @relation("MealAttendance_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy                           User?                @relation("MealAttendance_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  child                               Child                @relation("MealAttendance_child", fields: [childId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  classroom                           Classroom            @relation("MealAttendance_classroom", fields: [classroomId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  attendanceRevision_attendance_links AttendanceRevision[] @relation("AttendanceRevision_attendance")
+  mealConsumption_attendance_links    MealConsumption[]    @relation("MealConsumption_attendance")
+
+  @@unique([id, schoolId])
+  @@unique([childId, serviceDate, mealType])
+  @@index([schoolId])
+  @@index([createdById])
+  @@index([childId, schoolId])
+  @@index([classroomId, schoolId])
+  @@map("meal_attendance")
+}
+
+model AttendanceRevision {
+  id               String            @id @default(uuid()) @db.Uuid
+  schoolId         String            @map("school_id") @db.Uuid
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision         Int               @default(1) @map("revision")
+  legacyImported   Boolean           @default(false) @map("legacy_imported")
+  createdById      String?           @map("created_by_id") @db.Uuid
+  mealAttendanceId String            @map("meal_attendance_id") @db.Uuid
+  versionNo        Int               @map("version_no")
+  previousStatus   AttendanceStatus? @map("previous_status")
+  status           AttendanceStatus  @map("status")
+  reason           String?           @map("reason") @db.VarChar(500)
+  school           School            @relation("AttendanceRevision_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy        User?             @relation("AttendanceRevision_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  attendance       MealAttendance    @relation("AttendanceRevision_attendance", fields: [mealAttendanceId, schoolId], references: [id, schoolId], onDelete: Restrict)
+
+  @@unique([id, schoolId])
+  @@unique([mealAttendanceId, versionNo])
+  @@index([schoolId])
+  @@index([createdById])
+  @@index([mealAttendanceId, schoolId])
+  @@map("attendance_revisions")
+}
+
+model AbsenceRequest {
+  id             String        @id @default(uuid()) @db.Uuid
+  schoolId       String        @map("school_id") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision       Int           @default(1) @map("revision")
+  legacyImported Boolean       @default(false) @map("legacy_imported")
+  createdById    String?       @map("created_by_id") @db.Uuid
+  childId        String        @map("child_id") @db.Uuid
+  guardianId     String        @map("guardian_id") @db.Uuid
+  serviceDate    DateTime      @map("service_date") @db.Date
+  mealType       MealType      @map("meal_type")
+  status         RequestStatus @default(PENDING) @map("status")
+  reason         String?       @map("reason") @db.VarChar(500)
+  afterCutoff    Boolean       @default(false) @map("after_cutoff")
+  handledById    String?       @map("handled_by_id") @db.Uuid
+  handledAt      DateTime?     @map("handled_at") @db.Timestamptz(3)
+  decisionReason String?       @map("decision_reason") @db.VarChar(500)
+  cancelledAt    DateTime?     @map("cancelled_at") @db.Timestamptz(3)
+  idempotencyKey String?       @unique @map("idempotency_key") @db.VarChar(150)
+  school         School        @relation("AbsenceRequest_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy      User?         @relation("AbsenceRequest_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  guardianChild  GuardianChild @relation("AbsenceRequest_guardianChild", fields: [guardianId, childId, schoolId], references: [guardianId, childId, schoolId], onDelete: Restrict)
+  handledBy      User?         @relation("AbsenceRequest_handledBy", fields: [handledById, schoolId], references: [id, schoolId], onDelete: Restrict)
+
+  @@unique([id, schoolId])
+  @@index([schoolId])
+  @@index([createdById])
+  @@index([guardianId, childId, schoolId])
+  @@index([handledById, schoolId])
+  @@map("absence_requests")
+}
+
+model MealCount {
+  id                               String             @id @default(uuid()) @db.Uuid
+  schoolId                         String             @map("school_id") @db.Uuid
+  createdAt                        DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision                         Int                @default(1) @map("revision")
+  legacyImported                   Boolean            @default(false) @map("legacy_imported")
+  createdById                      String?            @map("created_by_id") @db.Uuid
+  classroomId                      String             @map("classroom_id") @db.Uuid
+  serviceDate                      DateTime           @map("service_date") @db.Date
+  mealType                         MealType           @map("meal_type")
+  school                           School             @relation("MealCount_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy                        User?              @relation("MealCount_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  classroom                        Classroom          @relation("MealCount_classroom", fields: [classroomId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  mealCountVersion_mealCount_links MealCountVersion[] @relation("MealCountVersion_mealCount")
+
+  @@unique([id, schoolId])
+  @@unique([classroomId, serviceDate, mealType])
+  @@index([schoolId])
+  @@index([createdById])
+  @@index([classroomId, schoolId])
+  @@map("meal_counts")
+}
+
+model MealCountVersion {
+  id                                      String                 @id @default(uuid()) @db.Uuid
+  schoolId                                String                 @map("school_id") @db.Uuid
+  createdAt                               DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision                                Int                    @default(1) @map("revision")
+  legacyImported                          Boolean                @default(false) @map("legacy_imported")
+  createdById                             String?                @map("created_by_id") @db.Uuid
+  mealCountId                             String                 @map("meal_count_id") @db.Uuid
+  menuVersionMealId                       String                 @map("menu_version_meal_id") @db.Uuid
+  versionNo                               Int                    @map("version_no")
+  status                                  DocumentStatus         @default(DRAFT) @map("status")
+  regularCount                            Int                    @map("regular_count")
+  specialCount                            Int                    @map("special_count")
+  unmarkedCount                           Int                    @default(0) @map("unmarked_count")
+  regularDelta                            Int                    @default(0) @map("regular_delta")
+  specialDelta                            Int                    @default(0) @map("special_delta")
+  changeReason                            String?                @map("change_reason") @db.VarChar(500)
+  lockedById                              String?                @map("locked_by_id") @db.Uuid
+  lockedAt                                DateTime?              @map("locked_at") @db.Timestamptz(3)
+  kitchenAcknowledgedById                 String?                @map("kitchen_acknowledged_by_id") @db.Uuid
+  kitchenAcknowledgedAt                   DateTime?              @map("kitchen_acknowledged_at") @db.Timestamptz(3)
+  idempotencyKey                          String?                @unique @map("idempotency_key") @db.VarChar(150)
+  school                                  School                 @relation("MealCountVersion_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy                               User?                  @relation("MealCountVersion_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  mealCount                               MealCount              @relation("MealCountVersion_mealCount", fields: [mealCountId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  meal                                    MenuVersionMeal        @relation("MealCountVersion_meal", fields: [menuVersionMealId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  lockedBy                                User?                  @relation("MealCountVersion_lockedBy", fields: [lockedById, schoolId], references: [id, schoolId], onDelete: Restrict)
+  kitchenAcknowledgedBy                   User?                  @relation("MealCountVersion_kitchenAcknowledgedBy", fields: [kitchenAcknowledgedById, schoolId], references: [id, schoolId], onDelete: Restrict)
+  mealCountItem_countVersion_links        MealCountItem[]        @relation("MealCountItem_countVersion")
+  portionCalculation_countVersion_links   PortionCalculation[]   @relation("PortionCalculation_countVersion")
+  inventoryReservation_countVersion_links InventoryReservation[] @relation("InventoryReservation_countVersion")
+  stockIssue_countVersion_links           StockIssue[]           @relation("StockIssue_countVersion")
+  kitchenProduction_countVersion_links    KitchenProduction[]    @relation("KitchenProduction_countVersion")
+
+  @@unique([id, schoolId])
+  @@unique([mealCountId, versionNo])
+  @@unique([id, schoolId, menuVersionMealId])
+  @@index([schoolId])
+  @@index([createdById])
+  @@index([mealCountId, schoolId])
+  @@index([menuVersionMealId, schoolId])
+  @@index([lockedById, schoolId])
+  @@index([kitchenAcknowledgedById, schoolId])
+  @@map("meal_count_versions")
+}
+
+model MealCountItem {
+  id                      String                 @id @default(uuid()) @db.Uuid
+  schoolId                String                 @map("school_id") @db.Uuid
+  createdAt               DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision                Int                    @default(1) @map("revision")
+  legacyImported          Boolean                @default(false) @map("legacy_imported")
+  mealCountVersionId      String                 @map("meal_count_version_id") @db.Uuid
+  childId                 String                 @map("child_id") @db.Uuid
+  specialMealAssignmentId String?                @map("special_meal_assignment_id") @db.Uuid
+  school                  School                 @relation("MealCountItem_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  countVersion            MealCountVersion       @relation("MealCountItem_countVersion", fields: [mealCountVersionId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  child                   Child                  @relation("MealCountItem_child", fields: [childId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  specialAssignment       SpecialMealAssignment? @relation("MealCountItem_specialAssignment", fields: [specialMealAssignmentId, schoolId], references: [id, schoolId], onDelete: Restrict)
+
+  @@unique([id, schoolId])
+  @@unique([mealCountVersionId, childId])
+  @@index([schoolId])
+  @@index([mealCountVersionId, schoolId])
+  @@index([childId, schoolId])
+  @@index([specialMealAssignmentId, schoolId])
+  @@map("meal_count_items")
+}
+
+model PortionCalculation {
+  id                                       String                   @id @default(uuid()) @db.Uuid
+  schoolId                                 String                   @map("school_id") @db.Uuid
+  createdAt                                DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision                                 Int                      @default(1) @map("revision")
+  legacyImported                           Boolean                  @default(false) @map("legacy_imported")
+  createdById                              String?                  @map("created_by_id") @db.Uuid
+  mealCountVersionId                       String                   @map("meal_count_version_id") @db.Uuid
+  menuVersionMealId                        String                   @map("menu_version_meal_id") @db.Uuid
+  versionNo                                Int                      @map("version_no")
+  status                                   DocumentStatus           @default(DRAFT) @map("status")
+  changeReason                             String?                  @map("change_reason") @db.VarChar(500)
+  isComplete                               Boolean                  @default(false) @map("is_complete")
+  idempotencyKey                           String?                  @unique @map("idempotency_key") @db.VarChar(150)
+  school                                   School                   @relation("PortionCalculation_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy                                User?                    @relation("PortionCalculation_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  countVersion                             MealCountVersion         @relation("PortionCalculation_countVersion", fields: [mealCountVersionId, schoolId, menuVersionMealId], references: [id, schoolId, menuVersionMealId], onDelete: Restrict)
+  portionCalculationItem_calculation_links PortionCalculationItem[] @relation("PortionCalculationItem_calculation")
+  shoppingList_calculation_links           ShoppingList[]           @relation("ShoppingList_calculation")
+
+  @@unique([id, schoolId])
+  @@unique([mealCountVersionId, versionNo])
+  @@index([schoolId])
+  @@index([createdById])
+  @@index([mealCountVersionId, schoolId, menuVersionMealId])
+  @@map("portion_calculations")
+}
+
+model PortionCalculationItem {
+  id                      String                 @id @default(uuid()) @db.Uuid
+  schoolId                String                 @map("school_id") @db.Uuid
+  createdAt               DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision                Int                    @default(1) @map("revision")
+  legacyImported          Boolean                @default(false) @map("legacy_imported")
+  portionCalculationId    String                 @map("portion_calculation_id") @db.Uuid
+  ingredientVersionId     String                 @map("ingredient_version_id") @db.Uuid
+  groupKey                String                 @map("group_key") @db.VarChar(100)
+  specialMealAssignmentId String?                @map("special_meal_assignment_id") @db.Uuid
+  servings                Int                    @map("servings")
+  edibleGrams             Decimal?               @map("edible_grams") @db.Decimal(16, 3)
+  purchaseGrams           Decimal?               @map("purchase_grams") @db.Decimal(16, 3)
+  energyKcal              Decimal?               @map("energy_kcal") @db.Decimal(16, 3)
+  proteinGrams            Decimal?               @map("protein_grams") @db.Decimal(16, 3)
+  fatGrams                Decimal?               @map("fat_grams") @db.Decimal(16, 3)
+  carbGrams               Decimal?               @map("carb_grams") @db.Decimal(16, 3)
+  unitPricePerKg          Decimal?               @map("unit_price_per_kg") @db.Decimal(16, 3)
+  estimatedCost           Decimal?               @map("estimated_cost") @db.Decimal(16, 3)
+  priceSource             String?                @map("price_source") @db.VarChar(500)
+  missingData             Json?                  @map("missing_data")
+  school                  School                 @relation("PortionCalculationItem_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  calculation             PortionCalculation     @relation("PortionCalculationItem_calculation", fields: [portionCalculationId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  ingredientVersion       IngredientVersion      @relation("PortionCalculationItem_ingredientVersion", fields: [ingredientVersionId], references: [id], onDelete: Restrict)
+  specialAssignment       SpecialMealAssignment? @relation("PortionCalculationItem_specialAssignment", fields: [specialMealAssignmentId, schoolId], references: [id, schoolId], onDelete: Restrict)
+
+  @@unique([id, schoolId])
+  @@unique([portionCalculationId, ingredientVersionId, groupKey])
+  @@index([schoolId])
+  @@index([portionCalculationId, schoolId])
+  @@index([ingredientVersionId])
+  @@index([specialMealAssignmentId, schoolId])
+  @@map("portion_calculation_items")
+}
+
+model MealConsumption {
+  id                                        String                    @id @default(uuid()) @db.Uuid
+  schoolId                                  String                    @map("school_id") @db.Uuid
+  createdAt                                 DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision                                  Int                       @default(1) @map("revision")
+  legacyImported                            Boolean                   @default(false) @map("legacy_imported")
+  createdById                               String?                   @map("created_by_id") @db.Uuid
+  childId                                   String                    @map("child_id") @db.Uuid
+  menuVersionMealId                         String                    @map("menu_version_meal_id") @db.Uuid
+  mealAttendanceId                          String                    @map("meal_attendance_id") @db.Uuid
+  status                                    EatingStatus              @default(UNKNOWN) @map("status")
+  notes                                     String?                   @map("notes") @db.VarChar(500)
+  sharedWithParent                          Boolean                   @default(false) @map("shared_with_parent")
+  recordedAt                                DateTime?                 @map("recorded_at") @db.Timestamptz(3)
+  school                                    School                    @relation("MealConsumption_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy                                 User?                     @relation("MealConsumption_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  child                                     Child                     @relation("MealConsumption_child", fields: [childId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  meal                                      MenuVersionMeal           @relation("MealConsumption_meal", fields: [menuVersionMealId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  attendance                                MealAttendance            @relation("MealConsumption_attendance", fields: [mealAttendanceId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  mealConsumptionRevision_consumption_links MealConsumptionRevision[] @relation("MealConsumptionRevision_consumption")
+
+  @@unique([id, schoolId])
+  @@unique([childId, menuVersionMealId])
+  @@index([schoolId])
+  @@index([createdById])
+  @@index([childId, schoolId])
+  @@index([menuVersionMealId, schoolId])
+  @@index([mealAttendanceId, schoolId])
+  @@map("meal_consumption")
+}
+
+model MealConsumptionRevision {
+  id                String          @id @default(uuid()) @db.Uuid
+  schoolId          String          @map("school_id") @db.Uuid
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision          Int             @default(1) @map("revision")
+  legacyImported    Boolean         @default(false) @map("legacy_imported")
+  createdById       String?         @map("created_by_id") @db.Uuid
+  mealConsumptionId String          @map("meal_consumption_id") @db.Uuid
+  versionNo         Int             @map("version_no")
+  status            EatingStatus    @map("status")
+  notes             String?         @map("notes") @db.VarChar(500)
+  changeReason      String?         @map("change_reason") @db.VarChar(500)
+  school            School          @relation("MealConsumptionRevision_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy         User?           @relation("MealConsumptionRevision_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  consumption       MealConsumption @relation("MealConsumptionRevision_consumption", fields: [mealConsumptionId, schoolId], references: [id, schoolId], onDelete: Restrict)
+
+  @@unique([id, schoolId])
+  @@unique([mealConsumptionId, versionNo])
+  @@index([schoolId])
+  @@index([createdById])
+  @@index([mealConsumptionId, schoolId])
+  @@map("meal_consumption_revisions")
+}
+
+model ShoppingList {
+  id                                  String             @id @default(uuid()) @db.Uuid
+  schoolId                            String             @map("school_id") @db.Uuid
+  createdAt                           DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision                            Int                @default(1) @map("revision")
+  legacyImported                      Boolean            @default(false) @map("legacy_imported")
+  createdById                         String?            @map("created_by_id") @db.Uuid
+  code                                String             @map("code") @db.VarChar(60)
+  status                              DocumentStatus     @default(DRAFT) @map("status")
+  confirmedById                       String?            @map("confirmed_by_id") @db.Uuid
+  confirmedAt                         DateTime?          @map("confirmed_at") @db.Timestamptz(3)
+  reason                              String?            @map("reason") @db.VarChar(500)
+  idempotencyKey                      String?            @unique @map("idempotency_key") @db.VarChar(150)
+  portionCalculationId                String             @map("portion_calculation_id") @db.Uuid
+  versionNo                           Int                @map("version_no")
+  previousListId                      String?            @map("previous_list_id") @db.Uuid
+  school                              School             @relation("ShoppingList_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy                           User?              @relation("ShoppingList_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  confirmedBy                         User?              @relation("ShoppingList_confirmedBy", fields: [confirmedById, schoolId], references: [id, schoolId], onDelete: Restrict)
+  calculation                         PortionCalculation @relation("ShoppingList_calculation", fields: [portionCalculationId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  previousList                        ShoppingList?      @relation("ShoppingList_previousList", fields: [previousListId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  shoppingList_previousList_links     ShoppingList[]     @relation("ShoppingList_previousList")
+  shoppingListItem_shoppingList_links ShoppingListItem[] @relation("ShoppingListItem_shoppingList")
+
+  @@unique([id, schoolId])
+  @@unique([schoolId, code])
+  @@unique([portionCalculationId, versionNo])
+  @@index([schoolId])
+  @@index([createdById])
+  @@index([confirmedById, schoolId])
+  @@index([portionCalculationId, schoolId])
+  @@index([previousListId, schoolId])
+  @@map("shopping_lists")
+}
+
+model ShoppingListItem {
+  id                      String            @id @default(uuid()) @db.Uuid
+  schoolId                String            @map("school_id") @db.Uuid
+  createdAt               DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision                Int               @default(1) @map("revision")
+  legacyImported          Boolean           @default(false) @map("legacy_imported")
+  shoppingListId          String            @map("shopping_list_id") @db.Uuid
+  ingredientVersionId     String            @map("ingredient_version_id") @db.Uuid
+  supplierId              String?           @map("supplier_id") @db.Uuid
+  requiredGrams           Decimal           @map("required_grams") @db.Decimal(16, 3)
+  availableGrams          Decimal           @map("available_grams") @db.Decimal(16, 3)
+  purchaseGrams           Decimal           @map("purchase_grams") @db.Decimal(16, 3)
+  estimatedUnitPricePerKg Decimal?          @map("estimated_unit_price_per_kg") @db.Decimal(16, 3)
+  priceSource             String?           @map("price_source") @db.VarChar(500)
+  adjustmentReason        String?           @map("adjustment_reason") @db.VarChar(500)
+  school                  School            @relation("ShoppingListItem_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  shoppingList            ShoppingList      @relation("ShoppingListItem_shoppingList", fields: [shoppingListId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  ingredientVersion       IngredientVersion @relation("ShoppingListItem_ingredientVersion", fields: [ingredientVersionId], references: [id], onDelete: Restrict)
+  supplier                Supplier?         @relation("ShoppingListItem_supplier", fields: [supplierId, schoolId], references: [id, schoolId], onDelete: Restrict)
+
+  @@unique([id, schoolId])
+  @@unique([shoppingListId, ingredientVersionId])
+  @@index([schoolId])
+  @@index([shoppingListId, schoolId])
+  @@index([ingredientVersionId])
+  @@index([supplierId, schoolId])
+  @@map("shopping_list_items")
+}
+
+model InventoryReservation {
+  id                 String            @id @default(uuid()) @db.Uuid
+  schoolId           String            @map("school_id") @db.Uuid
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision           Int               @default(1) @map("revision")
+  legacyImported     Boolean           @default(false) @map("legacy_imported")
+  createdById        String?           @map("created_by_id") @db.Uuid
+  receiptItemId      String            @map("receipt_item_id") @db.Uuid
+  ingredientId       String            @map("ingredient_id") @db.Uuid
+  mealCountVersionId String            @map("meal_count_version_id") @db.Uuid
+  quantityGrams      Decimal           @map("quantity_grams") @db.Decimal(16, 3)
+  status             ReservationStatus @default(ACTIVE) @map("status")
+  releasedAt         DateTime?         @map("released_at") @db.Timestamptz(3)
+  school             School            @relation("InventoryReservation_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy          User?             @relation("InventoryReservation_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  batch              StockReceiptItem  @relation("InventoryReservation_batch", fields: [receiptItemId, schoolId, ingredientId], references: [id, schoolId, ingredientId], onDelete: Restrict)
+  countVersion       MealCountVersion  @relation("InventoryReservation_countVersion", fields: [mealCountVersionId, schoolId], references: [id, schoolId], onDelete: Restrict)
+
+  @@unique([id, schoolId])
+  @@unique([receiptItemId, mealCountVersionId])
+  @@index([schoolId])
+  @@index([createdById])
+  @@index([receiptItemId, schoolId, ingredientId])
+  @@index([mealCountVersionId, schoolId])
+  @@map("inventory_reservations")
+}
+
+model StockReturn {
+  id                                String            @id @default(uuid()) @db.Uuid
+  schoolId                          String            @map("school_id") @db.Uuid
+  createdAt                         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision                          Int               @default(1) @map("revision")
+  legacyImported                    Boolean           @default(false) @map("legacy_imported")
+  createdById                       String?           @map("created_by_id") @db.Uuid
+  code                              String            @map("code") @db.VarChar(60)
+  status                            DocumentStatus    @default(DRAFT) @map("status")
+  confirmedById                     String?           @map("confirmed_by_id") @db.Uuid
+  confirmedAt                       DateTime?         @map("confirmed_at") @db.Timestamptz(3)
+  reason                            String?           @map("reason") @db.VarChar(500)
+  idempotencyKey                    String?           @unique @map("idempotency_key") @db.VarChar(150)
+  originalIssueId                   String            @map("original_issue_id") @db.Uuid
+  returnedAt                        DateTime          @map("returned_at") @db.Timestamptz(3)
+  school                            School            @relation("StockReturn_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy                         User?             @relation("StockReturn_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  confirmedBy                       User?             @relation("StockReturn_confirmedBy", fields: [confirmedById, schoolId], references: [id, schoolId], onDelete: Restrict)
+  originalIssue                     StockIssue        @relation("StockReturn_originalIssue", fields: [originalIssueId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  stockReturnItem_stockReturn_links StockReturnItem[] @relation("StockReturnItem_stockReturn")
+
+  @@unique([id, schoolId])
+  @@unique([schoolId, code])
+  @@index([schoolId])
+  @@index([createdById])
+  @@index([confirmedById, schoolId])
+  @@index([originalIssueId, schoolId])
+  @@map("stock_returns")
+}
+
+model StockReturnItem {
+  id                String         @id @default(uuid()) @db.Uuid
+  schoolId          String         @map("school_id") @db.Uuid
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision          Int            @default(1) @map("revision")
+  legacyImported    Boolean        @default(false) @map("legacy_imported")
+  stockReturnId     String         @map("stock_return_id") @db.Uuid
+  sourceIssueItemId String         @map("source_issue_item_id") @db.Uuid
+  ingredientId      String         @map("ingredient_id") @db.Uuid
+  quantityGrams     Decimal        @map("quantity_grams") @db.Decimal(16, 3)
+  school            School         @relation("StockReturnItem_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  stockReturn       StockReturn    @relation("StockReturnItem_stockReturn", fields: [stockReturnId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  sourceIssueItem   StockIssueItem @relation("StockReturnItem_sourceIssueItem", fields: [sourceIssueItemId, schoolId, ingredientId], references: [id, schoolId, ingredientId], onDelete: Restrict)
+
+  @@unique([id, schoolId])
+  @@unique([stockReturnId, sourceIssueItemId])
+  @@index([schoolId])
+  @@index([stockReturnId, schoolId])
+  @@index([sourceIssueItemId, schoolId, ingredientId])
+  @@map("stock_return_items")
+}
+
+model StockAdjustment {
+  id                                   String                @id @default(uuid()) @db.Uuid
+  schoolId                             String                @map("school_id") @db.Uuid
+  createdAt                            DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision                             Int                   @default(1) @map("revision")
+  legacyImported                       Boolean               @default(false) @map("legacy_imported")
+  createdById                          String?               @map("created_by_id") @db.Uuid
+  code                                 String                @map("code") @db.VarChar(60)
+  status                               DocumentStatus        @default(DRAFT) @map("status")
+  confirmedById                        String?               @map("confirmed_by_id") @db.Uuid
+  confirmedAt                          DateTime?             @map("confirmed_at") @db.Timestamptz(3)
+  reason                               String?               @map("reason") @db.VarChar(500)
+  idempotencyKey                       String?               @unique @map("idempotency_key") @db.VarChar(150)
+  kind                                 AdjustmentKind        @map("kind")
+  occurredAt                           DateTime              @map("occurred_at") @db.Timestamptz(3)
+  school                               School                @relation("StockAdjustment_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy                            User?                 @relation("StockAdjustment_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  confirmedBy                          User?                 @relation("StockAdjustment_confirmedBy", fields: [confirmedById, schoolId], references: [id, schoolId], onDelete: Restrict)
+  stockAdjustmentItem_adjustment_links StockAdjustmentItem[] @relation("StockAdjustmentItem_adjustment")
+
+  @@unique([id, schoolId])
+  @@unique([schoolId, code])
+  @@index([schoolId])
+  @@index([createdById])
+  @@index([confirmedById, schoolId])
+  @@map("stock_adjustments")
+}
+
+model StockAdjustmentItem {
+  id                String           @id @default(uuid()) @db.Uuid
+  schoolId          String           @map("school_id") @db.Uuid
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision          Int              @default(1) @map("revision")
+  legacyImported    Boolean          @default(false) @map("legacy_imported")
+  stockAdjustmentId String           @map("stock_adjustment_id") @db.Uuid
+  receiptItemId     String           @map("receipt_item_id") @db.Uuid
+  ingredientId      String           @map("ingredient_id") @db.Uuid
+  sourceIssueItemId String?          @map("source_issue_item_id") @db.Uuid
+  quantityGrams     Decimal          @map("quantity_grams") @db.Decimal(16, 3)
+  school            School           @relation("StockAdjustmentItem_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  adjustment        StockAdjustment  @relation("StockAdjustmentItem_adjustment", fields: [stockAdjustmentId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  batch             StockReceiptItem @relation("StockAdjustmentItem_batch", fields: [receiptItemId, schoolId, ingredientId], references: [id, schoolId, ingredientId], onDelete: Restrict)
+  sourceIssueItem   StockIssueItem?  @relation("StockAdjustmentItem_sourceIssueItem", fields: [sourceIssueItemId, schoolId, ingredientId], references: [id, schoolId, ingredientId], onDelete: Restrict)
+
+  @@unique([id, schoolId])
+  @@unique([stockAdjustmentId, receiptItemId])
+  @@index([schoolId])
+  @@index([stockAdjustmentId, schoolId])
+  @@index([receiptItemId, schoolId, ingredientId])
+  @@index([sourceIssueItemId, schoolId, ingredientId])
+  @@map("stock_adjustment_items")
+}
+
+model KitchenProduction {
+  id                            String            @id @default(uuid()) @db.Uuid
+  schoolId                      String            @map("school_id") @db.Uuid
+  createdAt                     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision                      Int               @default(1) @map("revision")
+  legacyImported                Boolean           @default(false) @map("legacy_imported")
+  createdById                   String?           @map("created_by_id") @db.Uuid
+  mealCountVersionId            String            @map("meal_count_version_id") @db.Uuid
+  status                        PreparationStatus @default(PLANNED) @map("status")
+  startedAt                     DateTime?         @map("started_at") @db.Timestamptz(3)
+  completedAt                   DateTime?         @map("completed_at") @db.Timestamptz(3)
+  completedById                 String?           @map("completed_by_id") @db.Uuid
+  changeNotes                   String?           @map("change_notes") @db.VarChar(500)
+  idempotencyKey                String?           @unique @map("idempotency_key") @db.VarChar(150)
+  school                        School            @relation("KitchenProduction_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy                     User?             @relation("KitchenProduction_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  countVersion                  MealCountVersion  @relation("KitchenProduction_countVersion", fields: [mealCountVersionId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  completedBy                   User?             @relation("KitchenProduction_completedBy", fields: [completedById, schoolId], references: [id, schoolId], onDelete: Restrict)
+  kitchenUsage_production_links KitchenUsage[]    @relation("KitchenUsage_production")
+
+  @@unique([id, schoolId])
+  @@unique([mealCountVersionId])
+  @@index([schoolId])
+  @@index([createdById])
+  @@index([mealCountVersionId, schoolId])
+  @@index([completedById, schoolId])
+  @@map("kitchen_production")
+}
+
+model KitchenUsage {
+  id                  String            @id @default(uuid()) @db.Uuid
+  schoolId            String            @map("school_id") @db.Uuid
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision            Int               @default(1) @map("revision")
+  legacyImported      Boolean           @default(false) @map("legacy_imported")
+  createdById         String?           @map("created_by_id") @db.Uuid
+  kitchenProductionId String            @map("kitchen_production_id") @db.Uuid
+  sourceIssueItemId   String            @map("source_issue_item_id") @db.Uuid
+  ingredientId        String            @map("ingredient_id") @db.Uuid
+  usedGrams           Decimal           @map("used_grams") @db.Decimal(16, 3)
+  returnedGrams       Decimal           @map("returned_grams") @db.Decimal(16, 3)
+  wasteGrams          Decimal           @map("waste_grams") @db.Decimal(16, 3)
+  notes               String?           @map("notes") @db.VarChar(500)
+  school              School            @relation("KitchenUsage_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy           User?             @relation("KitchenUsage_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  production          KitchenProduction @relation("KitchenUsage_production", fields: [kitchenProductionId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  sourceIssueItem     StockIssueItem    @relation("KitchenUsage_sourceIssueItem", fields: [sourceIssueItemId, schoolId, ingredientId], references: [id, schoolId, ingredientId], onDelete: Restrict)
+
+  @@unique([id, schoolId])
+  @@unique([kitchenProductionId, sourceIssueItemId])
+  @@index([schoolId])
+  @@index([createdById])
+  @@index([kitchenProductionId, schoolId])
+  @@index([sourceIssueItemId, schoolId, ingredientId])
+  @@map("kitchen_usage")
+}
+
+model FoodInspection {
+  id                String            @id @default(uuid()) @db.Uuid
+  schoolId          String            @map("school_id") @db.Uuid
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision          Int               @default(1) @map("revision")
+  legacyImported    Boolean           @default(false) @map("legacy_imported")
+  createdById       String?           @map("created_by_id") @db.Uuid
+  code              String            @map("code") @db.VarChar(60)
+  menuVersionMealId String?           @map("menu_version_meal_id") @db.Uuid
+  receiptItemId     String?           @map("receipt_item_id") @db.Uuid
+  stage             InspectionStage   @map("stage")
+  result            InspectionResult  @default(INCOMPLETE) @map("result")
+  status            DocumentStatus    @default(DRAFT) @map("status")
+  formData          Json?             @map("form_data")
+  checkedAt         DateTime?         @map("checked_at") @db.Timestamptz(3)
+  checkedById       String?           @map("checked_by_id") @db.Uuid
+  correctiveAction  String?           @map("corrective_action") @db.VarChar(500)
+  responsibleId     String?           @map("responsible_id") @db.Uuid
+  notes             String?           @map("notes") @db.VarChar(500)
+  school            School            @relation("FoodInspection_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy         User?             @relation("FoodInspection_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  meal              MenuVersionMeal?  @relation("FoodInspection_meal", fields: [menuVersionMealId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  batch             StockReceiptItem? @relation("FoodInspection_batch", fields: [receiptItemId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  checkedBy         User?             @relation("FoodInspection_checkedBy", fields: [checkedById, schoolId], references: [id, schoolId], onDelete: Restrict)
+  responsible       User?             @relation("FoodInspection_responsible", fields: [responsibleId, schoolId], references: [id, schoolId], onDelete: Restrict)
+
+  @@unique([id, schoolId])
+  @@unique([schoolId, code])
+  @@index([schoolId])
+  @@index([createdById])
+  @@index([menuVersionMealId, schoolId])
+  @@index([receiptItemId, schoolId])
+  @@index([checkedById, schoolId])
+  @@index([responsibleId, schoolId])
+  @@map("food_inspections")
+}
+
+model FoodSample {
+  id                String          @id @default(uuid()) @db.Uuid
+  schoolId          String          @map("school_id") @db.Uuid
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision          Int             @default(1) @map("revision")
+  legacyImported    Boolean         @default(false) @map("legacy_imported")
+  createdById       String?         @map("created_by_id") @db.Uuid
+  code              String          @map("code") @db.VarChar(60)
+  menuVersionMealId String          @map("menu_version_meal_id") @db.Uuid
+  dishVersionId     String          @map("dish_version_id") @db.Uuid
+  quantityGrams     Decimal         @map("quantity_grams") @db.Decimal(16, 3)
+  location          String          @map("location") @db.VarChar(200)
+  storedAt          DateTime        @map("stored_at") @db.Timestamptz(3)
+  plannedDisposalAt DateTime?       @map("planned_disposal_at") @db.Timestamptz(3)
+  status            SampleStatus    @default(STORED) @map("status")
+  disposedAt        DateTime?       @map("disposed_at") @db.Timestamptz(3)
+  disposedById      String?         @map("disposed_by_id") @db.Uuid
+  notes             String?         @map("notes") @db.VarChar(500)
+  school            School          @relation("FoodSample_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy         User?           @relation("FoodSample_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  meal              MenuVersionMeal @relation("FoodSample_meal", fields: [menuVersionMealId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  dishVersion       DishVersion     @relation("FoodSample_dishVersion", fields: [dishVersionId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  disposedBy        User?           @relation("FoodSample_disposedBy", fields: [disposedById, schoolId], references: [id, schoolId], onDelete: Restrict)
+
+  @@unique([id, schoolId])
+  @@unique([schoolId, code])
+  @@index([schoolId])
+  @@index([createdById])
+  @@index([menuVersionMealId, schoolId])
+  @@index([dishVersionId, schoolId])
+  @@index([disposedById, schoolId])
+  @@map("food_samples")
+}
+
+model Notification {
+  id                                       String                  @id @default(uuid()) @db.Uuid
+  schoolId                                 String                  @map("school_id") @db.Uuid
+  createdAt                                DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision                                 Int                     @default(1) @map("revision")
+  legacyImported                           Boolean                 @default(false) @map("legacy_imported")
+  createdById                              String?                 @map("created_by_id") @db.Uuid
+  kind                                     NotificationKind        @map("kind")
+  title                                    String                  @map("title") @db.VarChar(200)
+  message                                  String                  @map("message") @db.VarChar(1000)
+  entityType                               String?                 @map("entity_type") @db.VarChar(100)
+  entityId                                 String?                 @map("entity_id") @db.Uuid
+  eventKey                                 String                  @unique @map("event_key") @db.VarChar(200)
+  school                                   School                  @relation("Notification_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  createdBy                                User?                   @relation("Notification_createdBy", fields: [createdById], references: [id], onDelete: Restrict)
+  notificationRecipient_notification_links NotificationRecipient[] @relation("NotificationRecipient_notification")
+
+  @@unique([id, schoolId])
+  @@index([schoolId])
+  @@index([createdById])
+  @@map("notifications")
+}
+
+model NotificationRecipient {
+  id             String       @id @default(uuid()) @db.Uuid
+  schoolId       String       @map("school_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision       Int          @default(1) @map("revision")
+  legacyImported Boolean      @default(false) @map("legacy_imported")
+  notificationId String       @map("notification_id") @db.Uuid
+  userId         String       @map("user_id") @db.Uuid
+  deliveredAt    DateTime?    @map("delivered_at") @db.Timestamptz(3)
+  readAt         DateTime?    @map("read_at") @db.Timestamptz(3)
+  school         School       @relation("NotificationRecipient_school", fields: [schoolId], references: [id], onDelete: Restrict)
+  notification   Notification @relation("NotificationRecipient_notification", fields: [notificationId, schoolId], references: [id, schoolId], onDelete: Restrict)
+  user           User         @relation("NotificationRecipient_user", fields: [userId, schoolId], references: [id, schoolId], onDelete: Restrict)
+
+  @@unique([id, schoolId])
+  @@unique([notificationId, userId])
+  @@index([schoolId])
+  @@index([notificationId, schoolId])
+  @@index([userId, schoolId])
+  @@map("notification_recipients")
+}
+
+model IdempotencyRequest {
+  id             String          @id @default(uuid()) @db.Uuid
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  revision       Int             @default(1) @map("revision")
+  legacyImported Boolean         @default(false) @map("legacy_imported")
+  userId         String          @map("user_id") @db.Uuid
+  route          String          @map("route") @db.VarChar(200)
+  requestKey     String          @map("request_key") @db.VarChar(150)
+  requestHash    String          @map("request_hash") @db.VarChar(128)
+  status         OperationStatus @default(PROCESSING) @map("status")
+  resultId       String?         @map("result_id") @db.Uuid
+  expiresAt      DateTime        @map("expires_at") @db.Timestamptz(3)
+  user           User            @relation("IdempotencyRequest_user", fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, route, requestKey])
+  @@index([userId])
+  @@map("idempotency_requests")
 }

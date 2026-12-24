@@ -10,7 +10,7 @@ const models = [...schema.matchAll(/^model (\w+) \{([\s\S]*?)^\}/gm)].map((match
   });
   return { name: match[1], body: match[2], table: match[2].match(/@@map\("([^\"]+)"\)/)?.[1] ?? match[1], fields };
 });
-if (models.length !== 31) throw new Error(`Cần cập nhật số bảng được kiểm tra: schema có ${models.length} model.`);
+if (!models.length || new Set(models.map((model) => model.name)).size !== models.length) throw new Error('Schema không có model hoặc có model trùng tên.');
 const modelByName = new Map(models.map((model) => [model.name, model]));
 const modelNames = new Set(modelByName.keys());
 const keyFields = (model, key) => new Set([...model.body.matchAll(new RegExp(`@@${key}\\(\\[([^\\]]+)\\]`, 'g'))].flatMap((match) => match[1].split(',').map((part) => part.trim())));
