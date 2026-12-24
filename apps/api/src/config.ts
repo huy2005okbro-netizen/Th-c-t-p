@@ -31,5 +31,14 @@ export function validateEnvironment(config: Record<string, unknown>) {
   } catch {
     throw new Error('DATABASE_URL is missing or invalid. Configure it in apps/api/.env; never commit database credentials.');
   }
-  return { ...config, PORT: port, CORS_ORIGINS: origins, NODE_ENV: environment, DATABASE_URL: databaseUrl };
+  const sessionHours = Number(config.AUTH_SESSION_HOURS ?? 8);
+  if (!Number.isInteger(sessionHours) || sessionHours < 1 || sessionHours > 24) {
+    throw new Error('AUTH_SESSION_HOURS must be an integer between 1 and 24.');
+  }
+  const cookieSecure = String(config.AUTH_COOKIE_SECURE ?? (environment === 'production' ? 'true' : 'false'));
+  if (!['true', 'false'].includes(cookieSecure) || (environment === 'production' && cookieSecure !== 'true')) {
+    throw new Error('AUTH_COOKIE_SECURE must be true/false and must be true in production (HTTPS).');
+  }
+  return { ...config, PORT: port, CORS_ORIGINS: origins, NODE_ENV: environment, DATABASE_URL: databaseUrl,
+    AUTH_SESSION_HOURS: sessionHours, AUTH_COOKIE_SECURE: cookieSecure === 'true' };
 }

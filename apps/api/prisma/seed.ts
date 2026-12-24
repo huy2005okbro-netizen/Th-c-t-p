@@ -39,7 +39,7 @@ async function main() {
       await tx.role.upsert({ where: { code: role.code }, update: {}, create: { code: role.code, name: role.name, description: role.description } });
       const user = await tx.user.upsert({
         where: { email: role.email }, update: {},
-        create: { email: role.email, fullName: `Tài khoản mẫu — ${role.name}`, passwordHash, schoolId: role.code === 'SYSTEM_ADMIN' ? null : school.id },
+        create: { email: role.email, username: role.email.split('@')[0], fullName: `Tài khoản mẫu — ${role.name}`, passwordHash, schoolId: role.code === 'SYSTEM_ADMIN' ? null : school.id },
       });
       users.set(role.code, user.id);
       await tx.userRole.upsert({ where: { userId_roleCode: { userId: user.id, roleCode: role.code } }, update: {}, create: { userId: user.id, roleCode: role.code } });

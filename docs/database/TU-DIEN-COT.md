@@ -30,6 +30,7 @@ Tệp được tạo bằng `npm run db:erd` từ `apps/api/prisma/schema.prisma
 | `id` | String / Uuid | Không | PK, UK |
 | `school_id` | String? / Uuid | Có | FK, UK |
 | `email` | String / VarChar(254) | Không | UK |
+| `username` | String? / VarChar(64) | Có | UK |
 | `full_name` | String / VarChar(150) | Không | — |
 | `password_hash` | String / VarChar(255) | Không | — |
 | `phone` | String? / VarChar(30) | Có | — |

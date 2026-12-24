@@ -1,0 +1,83 @@
+{
+  "capturedAt": "2026-12-24T15:32:01.046Z",
+  "branch": "codex/buoi-5",
+  "preservation": {
+    "tables": 68,
+    "records": 204,
+    "allOldColumnValuesUnchanged": true
+  },
+  "schema": {
+    "businessTables": 68,
+    "foreignKeys": 186,
+    "appliedMigrations": 7,
+    "unresolvedMigrations": 0
+  },
+  "tests": {
+    "authentication": {
+      "passed": 20,
+      "total": 20
+    },
+    "database": {
+      "passed": 21,
+      "total": 21
+    },
+    "specification": {
+      "passed": 34,
+      "total": 34
+    },
+    "http": {
+      "passed": 10,
+      "total": 10
+    },
+    "browser": {
+      "passed": 14,
+      "total": 14
+    },
+    "build": "passed",
+    "typecheck": "passed",
+    "auditVulnerabilities": 0
+  },
+  "temporaryAuthAccountsRemaining": 0,
+  "localServerLogsSecretCheck": "passed",
+  "health": {
+    "status": "ok",
+    "service": "nutrinest-api",
+    "version": "0.1.0",
+    "timestamp": "2026-12-24T15:32:01.035Z",
+    "uptime": 137,
+    "database": {
+      "status": "up",
+      "provider": "postgresql"
+    }
+  },
+  "migrations": [
+    {
+      "migration_name": "20261223000100_khoi_tao_nutrinest",
+      "checksum": "c58f0fbc0d76d452b09d60d68d33d8dcf7a862e863ec6a4316a6d2864928e72a"
+    },
+    {
+      "migration_name": "20261223000200_rang_buoc_nghiep_vu",
+      "checksum": "e00e0596a013efbe24a9c1823b0000d225d2a77c47a1c57d1dc2b902f677bb75"
+    },
+    {
+      "migration_name": "20261224000100_mo_rong_trang_thai",
+      "checksum": "f4dc1d0470c77fd42b84b616503ec23d3129a6e8f5c1d6f6977d0972f237f315"
+    },
+    {
+      "migration_name": "20261224000200_doi_chieu_dac_ta",
+      "checksum": "e04637dec3fc46db93600ad38c108f558251d84a1f23891f8c3ccb23959f00a4"
+    },
+    {
+      "migration_name": "20261224000300_bao_toan_phien_ban_va_chung_tu",
+      "checksum": "a3580424ae213b0ef1fc158cf272c4d259ba7252fbb22ef00fc6754c20b27cb8"
+    },
+    {
+      "migration_name": "20261224000400_khoa_suat_thay_the",
+      "checksum": "a7446732dcb5cbf85f6639a447864da52392cd4c7b5a68d9a9c208540a608598"
+    },
+    {
+      "migration_name": "20261224000500_dang_nhap",
+      "checksum": "574b346a0e7a750a9ed3f1bce14d81ce0e96365fdc08ced720c890a57337f651"
+    }
+  ]
+}
