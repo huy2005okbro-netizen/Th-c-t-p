@@ -1,5 +1,6 @@
 import { Controller, Get, Header, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
+import { Public } from '../auth/auth.decorators';
 
 @Controller('health')
 export class HealthController {
@@ -18,6 +19,7 @@ export class HealthController {
   }
 
   @Get()
+  @Public()
   @Header('Cache-Control', 'no-store')
   async getHealth() {
     const database = await this.databaseStatus();
@@ -32,6 +34,7 @@ export class HealthController {
   }
 
   @Get('database')
+  @Public()
   @Header('Cache-Control', 'no-store')
   async getDatabaseHealth() {
     return { status: 'ok', database: await this.databaseStatus(), timestamp: new Date().toISOString() };

@@ -6,7 +6,7 @@
 
 Tài liệu là đặc tả đích. Mô tả trong tài liệu rằng mã tuần 1 đã có đăng nhập/phân quyền không được coi là kết quả kiểm tra repository: mã hiện có mới cung cấp Web, health, danh mục vai trò và nền dữ liệu. Lần cập nhật này tiếp tục **phần cơ sở dữ liệu Buổi 3**, không đánh dấu các màn hình Web/Mobile hay API nghiệp vụ là đã hoàn thành. [Bảng đối chiếu FR/AT](DOI-CHIEU-DAC-TA.md) phân biệt rõ dữ liệu, ràng buộc và phần ứng dụng còn lại.
 
-Thiết kế hiện gồm **68 bảng nghiệp vụ, 186 quan hệ khóa ngoại**, 24 enum và sáu migration. Giữ nguyên 31 bảng gốc, thêm 37 bảng và các cột cần thiết. Bảng kỹ thuật `_prisma_migrations` không tính vào 68 bảng nghiệp vụ. [ERD](ERD.md), [nguồn Mermaid](nutrinest-erd.mmd), [từ điển cột đầy đủ](TU-DIEN-COT.md).
+Thiết kế hiện gồm **68 bảng nghiệp vụ, 186 quan hệ khóa ngoại**, 24 enum và bảy migration sau Buổi 5. Giữ nguyên 31 bảng gốc, thêm 37 bảng và các cột cần thiết. Migration mới chỉ thêm `users.username` nullable, UNIQUE và CHECK chữ thường; tận dụng chỉ mục email không phân biệt hoa/thường đã có. Bảng kỹ thuật `_prisma_migrations` không tính vào 68 bảng nghiệp vụ. [ERD](ERD.md), [nguồn Mermaid](nutrinest-erd.mmd), [từ điển cột đầy đủ](TU-DIEN-COT.md).
 
 Sáu vai trò:
 
@@ -19,7 +19,7 @@ Sáu vai trò:
 | `TEACHER` | Giáo viên | Lớp học, điểm danh, tình hình ăn và số đo của trẻ |
 | `PARENT` | Phụ huynh | Theo dõi trẻ được liên kết, phản hồi bữa ăn |
 
-Buổi 3 tạo mô hình và dữ liệu vai trò; **chưa triển khai đăng nhập hoặc bộ kiểm soát quyền truy cập API**. Không có API công khai trả thông tin trẻ, phụ huynh, số đo sức khỏe hay mật khẩu.
+Buổi 3 tạo mô hình và dữ liệu vai trò. [Buổi 5](../BUOI-5.md) đã bổ sung đăng nhập/đăng xuất, cookie HttpOnly, phiên băm trong `user_sessions`, guard mặc định và danh sách tài khoản chỉ dành cho ADMIN. API xác thực ánh xạ `SYSTEM_ADMIN → ADMIN`, `SCHOOL_ADMIN → PRINCIPAL`, `KITCHEN_STAFF → KITCHEN`; dữ liệu enum gốc giữ nguyên. Không có API công khai trả thông tin trẻ, phụ huynh, số đo sức khỏe hay mật khẩu; kiểm tra phạm vi lớp/trẻ sẽ bổ sung cùng API nghiệp vụ.
 
 ## Quy ước dữ liệu
 

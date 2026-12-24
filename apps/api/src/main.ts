@@ -3,14 +3,17 @@ import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  app.useBodyParser('json', { limit: '8kb' });
   const config = app.get(ConfigService);
   app.setGlobalPrefix('api');
   app.enableCors({
     origin: config.getOrThrow<string[]>('CORS_ORIGINS'),
-    methods: ['GET', 'OPTIONS'],
+    methods: ['GET', 'POST', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'X-NutriNest-Request'],
     credentials: false,
   });
   app.enableShutdownHooks();
@@ -19,7 +22,7 @@ async function bootstrap() {
   Logger.log(`NutriNest API: http://localhost:${port}/api/health`, 'Bootstrap');
 }
 
-bootstrap().catch((error: unknown) => {
-  Logger.error(error instanceof Error ? error.message : String(error), undefined, 'Bootstrap');
+bootstrap().catch(() => {
+  Logger.error('Không khởi động được API. Kiểm tra cấu hình và kết nối dịch vụ trên máy.', undefined, 'Bootstrap');
   process.exitCode = 1;
 });

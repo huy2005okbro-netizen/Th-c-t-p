@@ -33,6 +33,9 @@ try {
     for (const databaseUrl of ['', 'invalid', 'http://localhost/db', 'postgresql://localhost/db', 'postgresql://user@localhost/']) {
       assert.throws(() => validateEnvironment({ DATABASE_URL: databaseUrl }));
     }
+    for (const hours of ['0', '25', '1.5', 'invalid']) assert.throws(() => validateEnvironment({ ...exampleDatabase, AUTH_SESSION_HOURS: hours }));
+    assert.equal(validateEnvironment({ ...exampleDatabase, NODE_ENV: 'production' }).AUTH_COOKIE_SECURE, true);
+    assert.throws(() => validateEnvironment({ ...exampleDatabase, NODE_ENV: 'production', AUTH_COOKIE_SECURE: 'false' }));
   });
 
   await check('GET /api/health: HTTP 200, JSON contract, fresh timestamp, no cache', async () => {

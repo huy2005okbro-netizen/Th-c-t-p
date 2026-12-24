@@ -6,9 +6,11 @@ Nguồn: `Dac_ta_chi_tiet_NutriNest.docx`, phiên bản đề xuất 2.0 ngày 2
 
 ## Đối chiếu FR01–FR15
 
+Cập nhật ứng dụng sau Buổi 3: [Buổi 5](../BUOI-5.md) triển khai phần xác thực FR01; các chức năng CRUD quản trị tài khoản và nghiệp vụ khác vẫn thuộc giai đoạn tiếp theo.
+
 | Mã | Phần dữ liệu đã bổ sung/đối chiếu | Ràng buộc hoặc kiểm thử hiện có | Phần ứng dụng còn lại |
 | --- | --- | --- | --- |
-| FR01 | `users`, `roles`, `user_roles`, `user_sessions`, `audit_logs`; trạng thái khóa, xác minh, hết hạn/thu hồi | Email duy nhất, hash mật khẩu, mẫu phiên đã hết hạn; không trả hash qua API roles | Đăng nhập, cookie HttpOnly, thu hồi phiên, giới hạn thử sai, bảo vệ quản trị viên cuối cùng, kiểm tra quyền từng request |
+| FR01 | `users`, username bổ sung ở Buổi 5, `roles`, `user_roles`, `user_sessions`, `audit_logs` | Buổi 5: email/username, scrypt cũ, cookie HttpOnly, thu hồi phiên, khóa/hết hạn, giới hạn thử sai và quyền từng request; ADMIN xem danh sách tài khoản | Tạo/sửa/khóa tài khoản qua API/Web, bảo vệ quản trị viên cuối cùng trong thao tác cập nhật, audit thao tác quản trị, khôi phục mật khẩu qua kênh xác minh; Mobile |
 | FR02 | Lớp, trẻ, người giám hộ, lịch sử phân lớp, `child_diets`, metadata xác nhận dị ứng và liên kết | FK ghép theo trường, giữ lịch sử, chặn xóa đang tham chiếu, ngày hiệu lực | CRUD, xác minh qua kênh của trường, kiểm tra chuyển lớp theo nghiệp vụ và sức chứa |
 | FR03 | `meal_attendance`, `attendance_revisions`, `meal_counts`, `meal_count_versions`, `meal_count_items` | Theo từng bữa; chặn trùng trẻ trong bản chốt; số suất khớp trẻ có mặt và suất riêng; chốt rồi không sửa nội dung | API/giao diện điểm danh, xử lý giờ chốt, ghi revision/nhật ký/thông báo trong một giao dịch |
 | FR04 | Nguyên liệu, nguồn, đơn vị chuẩn, nhóm, `ingredient_versions`, `ingredient_version_allergens` | Dữ liệu thiếu là NULL; UNKNOWN khác với danh sách dị ứng đã khai báo; nguồn chụp bất biến | Nhập dữ liệu thành phần, xác minh nguồn và giao diện cảnh báo thiếu |

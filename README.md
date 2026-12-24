@@ -1,6 +1,6 @@
 # NutriNest 🌱
 
-Hệ thống quản lý khẩu phần ăn trẻ mầm non. **Buổi 1** xây dựng nền tảng Web ↔ Backend; **Buổi 3** bổ sung PostgreSQL, Prisma, migration, dữ liệu mẫu cho sáu vai trò và ERD. Bản cập nhật ngày 24/12/2026 đã đối chiếu phần dữ liệu với `Dac_ta_chi_tiet_NutriNest.docx` phiên bản 2.0.
+Hệ thống quản lý khẩu phần ăn trẻ mầm non. **Buổi 1** xây dựng nền tảng Web ↔ Backend; **Buổi 3** bổ sung PostgreSQL, Prisma và ERD; **Buổi 5** hoàn thiện đăng nhập, đăng xuất, phiên PostgreSQL và phân quyền tài khoản. Phần dữ liệu và xác thực được đối chiếu với `Dac_ta_chi_tiet_NutriNest.docx` phiên bản 2.0 đã cung cấp.
 
 Web tiếng Việt, giao diện xanh lá và kem, hỗ trợ máy tính và điện thoại. Dashboard gọi trực tiếp API từ trình duyệt, hiển thị trạng thái, thời gian phản hồi, thời điểm kiểm tra và JSON thực tế. Tự kiểm tra mỗi 30 giây, có nút thử lại và thời gian chờ 5 giây. Khi API lỗi, giao diện hiển thị lỗi và không dùng dữ liệu giả.
 
@@ -12,8 +12,9 @@ Web tiếng Việt, giao diện xanh lá và kem, hỗ trợ máy tính và đi�
 - API: **GET http://localhost:3001/api/health**.
 - npm workspaces: cài thư viện một lần tại thư mục gốc; phiên bản chính xác được lưu trong `package-lock.json`.
 - Backend biên dịch bằng `tsc`; `tsc-watch` tự biên dịch và khởi động lại khi sửa mã. Không cần cài Nest CLI toàn cục.
-- Schema hiện có **68 bảng nghiệp vụ, 186 khóa ngoại, 24 enum**, sáu migration và dữ liệu mẫu. Có phiên bản nguyên liệu/công thức/thực đơn, suất riêng, điểm danh theo bữa, báo nghỉ/chốt suất, dự trù, kho, bếp, kiểm thực/lưu mẫu và thông báo.
-- Chưa triển khai đăng nhập, ACL của API nghiệp vụ, màn hình CRUD, bộ tính khẩu phần hoàn chỉnh hoặc React Native. Các hàm Decimal chỉ là nền tính toán; các mục nghiệp vụ trên Web vẫn ghi “Sắp có”.
+- Schema hiện có **68 bảng nghiệp vụ, 186 khóa ngoại, 24 enum**, bảy migration và dữ liệu mẫu. Migration Buổi 5 chỉ thêm `users.username` cùng ràng buộc; giữ nguyên mật khẩu băm, email và vai trò cũ.
+- Có đăng nhập bằng email/username, đăng xuất thu hồi phiên, hồ sơ cá nhân và danh sách tài khoản chỉ đọc dành cho ADMIN. Guard mặc định bảo vệ API mới; route công khai phải khai báo `@Public()`, route hạn chế vai trò khai báo `@Roles(...)`.
+- Chưa triển khai CRUD nghiệp vụ, tạo/sửa/khóa tài khoản qua Web, khôi phục mật khẩu, bộ tính khẩu phần hoàn chỉnh hoặc React Native. Phạm vi lớp/trẻ theo giáo viên và phụ huynh sẽ được kiểm tra khi có API nghiệp vụ đó. Các mục tương ứng vẫn ghi “Sắp có”.
 - Tài liệu hiện hành: [báo cáo đối chiếu Buổi 3](docs/BUOI-3-DOI-CHIEU.md), [FR01–FR15 và AT01–AT09](docs/database/DOI-CHIEU-DAC-TA.md), [ERD](docs/database/ERD.md), [ERD dạng SVG](docs/database/nutrinest-erd.svg), [giải thích thiết kế](docs/database/THIET-KE.md), [từ điển cột](docs/database/TU-DIEN-COT.md). [Báo cáo lần đầu](docs/BUOI-3.md) được giữ làm mốc lịch sử.
 
 ## Chạy trên Windows (PowerShell)
@@ -23,11 +24,13 @@ Cài **Node.js 22.12 trở lên** kèm npm 10+, Git và PostgreSQL. Môi trườ
 ### 1. Lấy mã nguồn
 
 ```powershell
-git clone --branch codex/buoi-3 https://github.com/huy2005okbro-netizen/Th-c-t-p.git NutriNest
+git clone --branch codex/buoi-5 https://github.com/huy2005okbro-netizen/Th-c-t-p.git NutriNest
 cd NutriNest
 ```
 
 Nếu đã có dự án tại `D:\NutriNest`, mở PowerShell và chạy `Set-Location D:\NutriNest`; không cần clone đè lên thư mục hiện có.
+
+Lệnh clone nhánh Buổi 5 áp dụng khi nhánh đã được đẩy lên GitHub. Nếu chưa có xác thực GitHub, bản hoàn chỉnh và commit vẫn ở thư mục cục bộ; xem trạng thái phát hành trong báo cáo kết quả.
 
 ### 2. Cài thư viện và tạo biến môi trường
 
@@ -58,7 +61,7 @@ NEXT_PUBLIC_API_URL=http://localhost:3001
 
 Không thêm `/api` vào cuối `NEXT_PUBLIC_API_URL`. Web tự ghép `/api/health`. Biến `NEXT_PUBLIC_*` là thông tin công khai được đưa vào mã trình duyệt; không đặt mật khẩu hoặc token trong đó. Sau khi đổi URL, khởi động lại Web; với bản production cần build lại.
 
-Backend kiểm tra định dạng PORT, URL database và các origin khi khởi động. CORS chỉ cho phép các origin trong danh sách, không bật credentials. Khi thay địa chỉ Web, cập nhật `CORS_ORIGINS` tương ứng; không thêm dấu `/` cuối origin. CORS là chính sách của trình duyệt, không phải cơ chế xác thực API.
+Backend kiểm tra định dạng PORT, URL database, origin và cấu hình phiên khi khởi động. CORS chỉ cho phép các origin trong danh sách, không bật credentials. Luồng xác thực đi qua Route Handler cùng origin của Next.js, chuyển tiếp cookie HttpOnly tới NestJS; health vẫn gọi trực tiếp API như trước. Khi thay địa chỉ Web, cập nhật `CORS_ORIGINS` tương ứng; không thêm dấu `/` cuối origin. CORS không thay thế xác thực/kiểm tra quyền.
 
 ### 3. Chuẩn bị PostgreSQL và dữ liệu
 
@@ -101,16 +104,16 @@ Không tự đặt giờ chốt, giới hạn tháng tuổi, mục tiêu dinh d�
 
 Sáu tài khoản mẫu đều có email thuộc miền kiểm thử `nutrinest.test`:
 
-| Vai trò | Email mẫu |
-| --- | --- |
-| Quản trị hệ thống | `quantri@nutrinest.test` |
-| Ban giám hiệu | `bangiamhieu@nutrinest.test` |
-| Chuyên viên dinh dưỡng | `dinhduong@nutrinest.test` |
-| Nhân viên bếp | `nhanvienbep@nutrinest.test` |
-| Giáo viên | `giaovien@nutrinest.test` |
-| Phụ huynh | `phuhuynh@nutrinest.test` |
+| Vai trò API xác thực | Email mẫu | Tên đăng nhập |
+| --- | --- | --- |
+| `ADMIN` — Quản trị hệ thống | `quantri@nutrinest.test` | `quantri` |
+| `PRINCIPAL` — Ban giám hiệu | `bangiamhieu@nutrinest.test` | `bangiamhieu` |
+| `NUTRITIONIST` — Chuyên viên dinh dưỡng | `dinhduong@nutrinest.test` | `dinhduong` |
+| `KITCHEN` — Nhân viên bếp | `nhanvienbep@nutrinest.test` | `nhanvienbep` |
+| `TEACHER` — Giáo viên | `giaovien@nutrinest.test` | `giaovien` |
+| `PARENT` — Phụ huynh | `phuhuynh@nutrinest.test` | `phuhuynh` |
 
-Seed tự tạo mật khẩu mẫu ngẫu nhiên và lưu **chỉ trong `SEED_DEMO_PASSWORD` của `apps/api/.env`**; database lưu hash scrypt với salt riêng. Có thể đặt biến này trong `.env` trước lần seed đầu tiên. Đổi biến sau đó không đổi mật khẩu của tài khoản đã tồn tại. Chưa có chức năng đăng nhập trong Buổi 3.
+Seed tự tạo mật khẩu mẫu ngẫu nhiên và lưu **chỉ trong `SEED_DEMO_PASSWORD` của `apps/api/.env`**; database lưu hash scrypt với salt riêng. Mở file này trực tiếp trên máy để lấy mật khẩu, không in ra terminal hoặc chụp vào báo cáo. Đổi biến sau đó không đổi mật khẩu của tài khoản đã tồn tại. Buổi 5 dùng lại hash cũ, không reset mật khẩu. Tài khoản cũ chưa có username vẫn đăng nhập bằng email.
 
 Mọi hồ sơ trẻ, dinh dưỡng, số đo và giá tiền trong seed đều là dữ liệu giả định để kiểm thử; không phải thông tin cá nhân thật hoặc khuyến nghị dinh dưỡng.
 
@@ -143,6 +146,37 @@ npm start
 ```
 
 Dừng bản dev trước khi chạy bản production vì cả hai dùng cổng 3000 và 3001. `npm start` chạy mã đã build. Muốn Backend báo môi trường production, đặt `NODE_ENV=production` trong `apps/api/.env` trước khi khởi động.
+
+## Đăng nhập và đăng xuất — Buổi 5
+
+Nếu nâng cấp từ Buổi 3, chạy `npm run db:backup`, `npm run db:migrate` và `npm run db:generate` trước khi khởi động. Không chạy reset database. Migration thêm username cho sáu tài khoản mẫu; các giá trị cột cũ giữ nguyên.
+
+1. Chạy `npm run dev` tại `D:\NutriNest`.
+2. Mở **[http://localhost:3000/dang-nhap](http://localhost:3000/dang-nhap)**. Có thể dùng email hoặc username trong bảng tài khoản mẫu. Định danh bỏ khoảng trắng đầu/cuối và không phân biệt hoa/thường; mật khẩu giữ nguyên mọi ký tự.
+3. Lấy mật khẩu mẫu từ `SEED_DEMO_PASSWORD` trong file `.env` cục bộ. Không dùng mật khẩu PostgreSQL để đăng nhập Web.
+4. Sau đăng nhập, Web mở `/tong-quan`, hiển thị tài khoản và vai trò. `/tai-khoan` hiển thị hồ sơ; `/quan-tri` chỉ cho ADMIN xem danh sách tài khoản. Năm vai trò còn lại nhận trang không có quyền và API trả 403.
+5. Nhấn **Đăng xuất**. NestJS thu hồi phiên trong PostgreSQL rồi xóa cookie. Cookie cũ không thể dùng lại, kể cả khi gọi API trực tiếp. Trang riêng khi chưa đăng nhập chuyển về `/dang-nhap`.
+
+Các API NestJS (cổng 3001):
+
+| API | Quyền và kết quả |
+| --- | --- |
+| `POST /api/auth/login` | JSON `{ "identifier": "quantri", "password": "<nhập trên máy>" }`; trả `account`, vai trò và `expiresAt`; phiên chỉ nằm trong cookie HttpOnly |
+| `GET /api/auth/me` | Yêu cầu phiên đang hiệu lực và tài khoản hoạt động; chỉ trả hồ sơ tài khoản hiện tại |
+| `POST /api/auth/logout` | Thu hồi phiên và xóa cookie; gọi lại vẫn an toàn |
+| `GET /api/accounts` | Chỉ ADMIN; tối đa 50 tài khoản, không có hash mật khẩu hoặc dữ liệu phiên |
+
+Sai mật khẩu/tài khoản không tồn tại đều trả thông báo chung 401. Tài khoản khóa chỉ được thông báo 423 sau khi mật khẩu đã xác minh; không tạo phiên. Thiếu dữ liệu trả 400, sai quyền 403, thử quá nhiều lần 429. Tài khoản bị khóa hoặc mất vai trò không dùng tiếp phiên cũ; mỗi request truy vấn trạng thái và quyền mới nhất.
+
+Web gọi `/api/auth/login|me|logout` trên cổng 3000; Route Handler chỉ chuyển tiếp ba thao tác cố định tới Backend. Cookie host-only, HttpOnly, SameSite=Lax; không lưu token trong localStorage hoặc trả token/hash trong JSON. POST yêu cầu `Origin` hợp lệ, header `X-NutriNest-Request: 1` và JSON; không mở CORS credentials cho luồng này.
+
+Biến môi trường Backend bổ sung: `AUTH_SESSION_HOURS=8` (số nguyên 1–24) và `AUTH_COOKIE_SECURE=false` cho HTTP cục bộ với `NODE_ENV=development/test`. Khi dùng `NODE_ENV=production`, bắt buộc HTTPS và `AUTH_COOKIE_SECURE=true`. Web có thể đặt `API_INTERNAL_URL=http://localhost:3001` trong `.env.local`; đây là địa chỉ chỉ dùng phía server. Sau thay biến môi trường, khởi động lại; bản production cần build lại.
+
+Giới hạn đăng nhập hiện dùng bộ nhớ của một tiến trình API: 10 lượt/định danh và 120 lượt/peer trong 10 phút; đăng nhập đúng xóa bộ đếm định danh. Qua Next.js, các lượt dùng chung peer của Web. Khởi động lại API làm mới bộ đếm; khi chạy nhiều instance cần kho giới hạn dùng chung. Phiên PostgreSQL vẫn tồn tại qua lần khởi động lại và hết hạn cố định, không tự gia hạn.
+
+Mã vai trò trong PostgreSQL giữ nguyên để bảo toàn dữ liệu: `SYSTEM_ADMIN → ADMIN`, `SCHOOL_ADMIN → PRINCIPAL`, `KITCHEN_STAFF → KITCHEN`; ba mã còn lại giữ nguyên. API `/api/roles` lịch sử vẫn trả mã gốc; API xác thực dùng sáu mã nghiệp vụ mới.
+
+Xem [báo cáo Buổi 5](docs/BUOI-5.md). Chụp minh chứng ở trang đăng nhập khi ô mật khẩu trống, tổng quan sau đăng nhập, hồ sơ và trang quản trị. Không chụp DevTools Cookie, request đăng nhập hoặc `.env`.
 
 ## API health
 
@@ -184,6 +218,7 @@ npm run test:smoke
 npm run test:browser
 npm run test:database
 npm run test:spec
+npm run test:auth
 ```
 
 - Smoke (10 nhóm): cấu hình môi trường hợp lệ/không hợp lệ, health HTTP 200 và schema, timestamp mới, CORS GET/preflight/origin lạ, route không tồn tại 404, Web HTTP 200, health PostgreSQL và danh mục sáu vai trò qua Prisma.
@@ -192,6 +227,8 @@ npm run test:spec
 - `test:concurrency` chỉ dành cho database kiểm thử độc lập tên `nutrinest_spec_verify_<số>`, có commit thử nghiệm và từ chối chạy trên `nutrinest`. Hai kịch bản READ COMMITTED/REPEATABLE READ đã được kiểm tra trên bản sao riêng, không nằm trong các lệnh chạy thường ngày bên trên.
 - Browser: dùng Microsoft Edge headless đã cài trên Windows; kiểm tra Web gọi API thật qua CORS, nút thử lại, khôi phục sau lỗi mạng, HTTP 503, JSON sai định dạng, timeout, tự cập nhật 30 giây, bố cục mobile và menu.
 - Các tình huống lỗi trình duyệt được mô phỏng có chủ đích trong bài kiểm thử; ca thành công và khôi phục gọi Backend thật.
+- `test:auth` thử mật khẩu scrypt cũ, sáu vai trò, dữ liệu thiếu, tài khoản khóa, hết hạn/thu hồi phiên, CSRF, thay đổi quyền và giới hạn thử sai. Fixture riêng được dọn sau thử nghiệm; không sửa/khóa tài khoản mẫu hiện có.
+- Browser có thêm các ca xác thực thật, chặn trang riêng, đăng xuất và mobile. Ca lỗi mạng và ca tranh chấp dùng điều khiển mạng có chủ đích; không ghi trace/video/ảnh lỗi tự động cho bài đăng nhập để tránh lưu bí mật. Chạy các bộ kiểm tra database và xác thực lần lượt để tránh số phiên thay đổi trong lúc kiểm tra seed.
 - Ảnh desktop, mobile và trạng thái lỗi lưu tại `artifacts/`; trace khi lỗi lưu tại `test-results/`. Các thư mục sinh tự động được bỏ qua trong Git.
 
 Nếu không có Edge, cài Chromium cho Playwright và chọn kênh:
@@ -211,12 +248,13 @@ NutriNest/
 │   ├── api/
 │   │   ├── prisma/
 │   │   │   ├── schema.prisma
-│   │   │   ├── migrations/   # Hai migration gốc và bốn migration đối chiếu đặc tả
+│   │   │   ├── migrations/   # Bảy migration, gồm bổ sung username ở Buổi 5
 │   │   │   ├── seed.ts
 │   │   │   └── seed-spec.ts  # Fixture phiên bản, bữa, kho, bếp và thông báo
 │   │   ├── scripts/          # Tạo database và kiểm thử ràng buộc
 │   │   ├── src/
 │   │   │   ├── database/     # PrismaService, DatabaseModule
+│   │   │   ├── auth/         # Đăng nhập, phiên PostgreSQL, guard và phân quyền
 │   │   │   ├── roles/        # API danh mục vai trò
 │   │   │   ├── nutrition/    # Hàm Decimal, không phải API khẩu phần hoàn chỉnh
 │   │   │   ├── health/health.controller.ts
@@ -229,7 +267,8 @@ NutriNest/
 │   │   └── package.json
 │   └── web/
 │       ├── src/
-│       │   ├── app/          # Trang chủ, layout, CSS, favicon
+│       │   ├── app/          # Trang chủ, đăng nhập, tổng quan, hồ sơ, quản trị và auth proxy
+│       │   ├── lib/          # Kiểu tài khoản và xác thực phía server
 │       │   └── components/   # Dashboard, minh họa SVG cục bộ
 │       ├── .env.example
 │       ├── next.config.ts
@@ -239,6 +278,7 @@ NutriNest/
 │   ├── BUOI-1.md            # Báo cáo kết quả kiểm thử
 │   ├── BUOI-3.md            # Kết quả migration, seed, kết nối database
 │   ├── BUOI-3-DOI-CHIEU.md   # Cập nhật sau khi đọc đặc tả 2.0
+│   ├── BUOI-5.md            # Xác thực, phân quyền, kết quả kiểm thử
 │   ├── database/            # ERD, giải thích bảng và từ điển cột
 │   └── minh-chung/          # Ảnh minh chứng đã chọn để đưa lên GitHub
 ├── scripts/smoke.mjs
@@ -275,7 +315,7 @@ NutriNest/
 - Giữ trên máy: `.env`, `.env.local`, `node_modules`, `.next`, `dist`, Prisma Client tự sinh, bản sao lưu database, nhật ký và kết quả kiểm thử tự sinh. Các tệp này đã được cấu hình bỏ qua trong `.gitignore`; các tệp SQL migration vẫn được đưa vào Git.
 - Viết thông điệp commit mới và nội dung báo cáo bằng tiếng Việt; giữ nguyên tên lệnh, tên thư viện và định danh kỹ thuật.
 - Sau khi staging, chạy `npm run check:secrets` để kiểm tra tệp được theo dõi và nội dung staging có chứa mật khẩu PostgreSQL/mật khẩu mẫu trong `.env` cục bộ hay không. Đây là kiểm tra theo cấu hình cục bộ, không thay thế công cụ quét mọi loại bí mật.
-- Kiểm tra phần thay đổi trước khi commit; nếu có thay đổi mã nguồn, chạy lại các kiểm tra phù hợp rồi đẩy lên nhánh làm việc. Buổi 3 dùng `codex/buoi-3`; giữ nguyên các commit đã đẩy trước đó.
+- Kiểm tra phần thay đổi trước khi commit; nếu có thay đổi mã nguồn, chạy lại các kiểm tra phù hợp rồi đẩy lên nhánh làm việc khi có xác thực GitHub. Buổi 5 dùng `codex/buoi-5`, kế thừa lịch sử `codex/buoi-3`.
 
 ## Xử lý lỗi thường gặp
 

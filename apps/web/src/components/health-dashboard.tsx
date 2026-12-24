@@ -37,7 +37,7 @@ function formatTime(value: string | null) {
   return value ? new Date(value).toLocaleTimeString('vi-VN', { hour12: false }) : '—';
 }
 
-export function HealthDashboard() {
+export function HealthDashboard({ authenticated = false }: { authenticated?: boolean }) {
   const [connection, setConnection] = useState<Connection>(initial);
   const [menuOpen, setMenuOpen] = useState(false);
   const controller = useRef<AbortController | null>(null);
@@ -100,7 +100,7 @@ export function HealthDashboard() {
       </aside>
 
       <div className="main-shell" id="overview">
-        <header className="topbar"><div className="flex items-center gap-3"><button className="mobile-menu icon-button" aria-label="Mở menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Menu size={22} /></button><span className="breadcrumb">Không gian quản lý</span><ChevronRight size={14} className="breadcrumb-arrow" /><strong>Tổng quan</strong></div><div className="topbar-right"><span className="session-pill"><span />Buổi 01 · Khởi tạo</span><span className="user-avatar" title="Không gian khởi tạo">NN</span></div></header>
+        <header className="topbar"><div className="flex items-center gap-3"><button className="mobile-menu icon-button" aria-label="Mở menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Menu size={22} /></button><span className="breadcrumb">Không gian quản lý</span><ChevronRight size={14} className="breadcrumb-arrow" /><strong>Tổng quan</strong></div><div className="topbar-right"><a className="auth-nav-link" href={authenticated ? '/tai-khoan' : '/dang-nhap'}>{authenticated ? 'Tài khoản của tôi' : 'Đăng nhập'}</a><span className="session-pill"><span />Buổi 01 · Khởi tạo</span><span className="user-avatar" title="Không gian khởi tạo">NN</span></div></header>
 
         <main>
           <div className="page-heading"><div><p className="eyebrow">MỖI NGÀY MỘT CHÚT LỚN KHÔN</p><h1>Chào mừng đến với NutriNest<span className="heading-leaf"><Leaf size={26} /></span></h1><p>Nơi những bữa ăn lành mạnh bắt đầu.</p></div><span className="workspace-label"><span className="status-dot" />Không gian phát triển</span></div>
