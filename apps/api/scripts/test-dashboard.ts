@@ -67,6 +67,7 @@ async function main() {
   await check('Bộ lọc sai, mã không hợp lệ và trường cố ghi đè phạm vi bị từ chối',async()=>{
     for(const query of ['page=0','page=1.5','page=100001','childId=abc','schoolId=abc','teacherId=abc','q='+encodeURIComponent('x'.repeat(101))])assert.equal((await get(`giao-vien/diem-danh?${query}`,cookies.get('giao-vien'))).status,400);
     assert.equal((await get(`dinh-duong/mon-an?childId=${childId}`,cookies.get('dinh-duong'))).status,400);
+    assert.equal((await get(`phu-huynh/thong-bao?childId=${childId}`,cookies.get('phu-huynh'))).status,400);
     assert.equal((await get('giao-vien/khong-co',cookies.get('giao-vien'))).status,404);
   });
   await check('Phân trang, từ khóa không khớp và danh mục tài khoản không lộ hash',async()=>{

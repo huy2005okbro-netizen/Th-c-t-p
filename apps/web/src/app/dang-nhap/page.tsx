@@ -1,14 +1,14 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Sprout, ShieldCheck, Leaf, ArrowLeft } from 'lucide-react';
-import { currentSession } from '@/lib/auth-server';
-import { LoginForm } from '@/components/login-form';
-import { GardenPlate } from '@/components/garden-plate';
+import { currentSession } from '@/chuc-nang/xac-thuc/phien-may-chu';
+import { LoginForm } from '@/thanh-phan/bieu-mau/mau-dang-nhap';
+import { GardenPlate } from '@/thanh-phan/bo-cuc/minh-hoa-bua-an';
 
 export const metadata = { title: 'Đăng nhập | NutriNest' };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ reason?: string }> }) {
-  if (await currentSession()) redirect('/tong-quan');
+  if (await currentSession()) redirect('/bang-dieu-khien');
   const reason = (await searchParams).reason;
   return <main className="auth-layout">
     <section className="login-story"><Link href="/" className="brand"><span className="brand-mark"><Sprout size={27} /></span><span>Nutri<span className="brand-light">Nest</span><small>ƯƠM MẦM KHỎE MẠNH</small></span></Link>

@@ -2,14 +2,15 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { LogOut, ShieldCheck, UserRound } from 'lucide-react';
-import type { Session } from '@/lib/auth-types';
-import { roleDescriptions } from '@/lib/auth-types';
+import { LogOut, UserRound } from 'lucide-react';
+import type { Session } from '@/chuc-nang/xac-thuc/kieu';
 
 export function SessionPanel({ session }: { session: Session }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const [ready, setReady] = useState(false);
   const loggingOut = useRef(false);
+  useEffect(() => setReady(true), []);
   useEffect(() => {
     let active = true;
     const check = async () => {
@@ -39,8 +40,7 @@ export function SessionPanel({ session }: { session: Session }) {
     finally { setPending(false); }
   }
 
-  return <section className="session-panel" aria-label="Tài khoản đang đăng nhập"><div className="session-summary"><span className="auth-icon"><UserRound size={22} /></span><div><p className="eyebrow">KHÔNG GIAN CỦA BẠN</p><h2>{session.account.fullName}</h2><p>{session.account.email}</p><div className="role-badges">{session.account.roles.map((role) => <span key={role.code}><ShieldCheck size={13} />{role.name}</span>)}</div></div></div>
-    <div className="session-actions"><Link href="/tong-quan">Tổng quan</Link><Link href="/tai-khoan">Hồ sơ cá nhân</Link>{session.account.roles.some((role) => role.code === 'ADMIN') && <Link href="/quan-tri">Quản lý tài khoản</Link>}<button onClick={logout} disabled={pending}><LogOut size={16} />{pending ? 'Đang đăng xuất…' : 'Đăng xuất'}</button></div>
-    <p className="role-description">{session.account.roles.map((role) => roleDescriptions[role.code]).join(' ')}</p>{error && <p role="alert" className="auth-message error">{error}</p>}
+  return <section className="bang-phien" aria-label="Tài khoản đang đăng nhập"><Link href="/bang-dieu-khien/tai-khoan" className="bang-nguoi-dung" aria-label="Hồ sơ cá nhân"><span><UserRound size={18}/></span><div><strong>{session.account.fullName}</strong><small>{session.account.roles.map(role=>role.name).join(', ')}</small></div></Link>
+    <button onClick={logout} disabled={pending||!ready} aria-label={pending?'Đang đăng xuất…':'Đăng xuất'}><LogOut size={16}/><span>{pending?'Đang đăng xuất…':'Đăng xuất'}</span></button>{error&&<p role="alert" className="auth-message error">{error}</p>}
   </section>;
 }

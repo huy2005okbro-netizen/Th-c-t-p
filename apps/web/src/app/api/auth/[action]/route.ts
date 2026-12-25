@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { backendUrl, SESSION_COOKIE } from '@/lib/auth-server';
+import { backendUrl, SESSION_COOKIE } from '@/tien-ich/api';
 
 export const runtime = 'nodejs';
 const json = (message: string, status: number) => NextResponse.json({ message }, { status, headers: { 'Cache-Control': 'no-store' } });

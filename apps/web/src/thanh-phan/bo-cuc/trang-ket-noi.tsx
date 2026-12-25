@@ -7,7 +7,7 @@ import {
   Leaf, Menu, RefreshCw, Server, ShieldCheck, Sprout, Utensils,
   Users, Wifi, WifiOff, X,
 } from 'lucide-react';
-import { GardenPlate } from './garden-plate';
+import { GardenPlate } from './minh-hoa-bua-an';
 
 type Health = {
   status: 'ok'; service: 'nutrinest-api'; version: string; timestamp: string; uptime: number;

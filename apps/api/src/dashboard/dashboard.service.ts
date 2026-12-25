@@ -29,6 +29,10 @@ export class DashboardService {
     for (const key of ['childId', 'classroomId']) if (raw[key] !== undefined && (typeof raw[key] !== 'string' || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(raw[key] as string))) throw new AuthError(400, 'INVALID_FILTER', 'Mã trẻ hoặc mã lớp không hợp lệ.');
     const scoped = area === 'giao-vien' || area === 'phu-huynh' || (area === 'quan-tri' && ['lop-hoc','tre-em'].includes(section));
     if (!scoped && (raw.childId || raw.classroomId)) throw new AuthError(400, 'INVALID_FILTER', 'Màn hình này không hỗ trợ bộ lọc lớp hoặc trẻ.');
+    if ((raw.childId && !['tre-em','con-cua-toi','diem-danh','bao-nghi','chot-suat','tinh-trang-an'].includes(section)) ||
+      (raw.classroomId && !['lop-hoc','lop-cua-toi','tre-em','con-cua-toi','diem-danh','bao-nghi','chot-suat','tinh-trang-an'].includes(section))) {
+      throw new AuthError(400, 'INVALID_FILTER', 'Danh mục này không hỗ trợ bộ lọc lớp hoặc trẻ đã chọn.');
+    }
     return { page, q: String(raw.q ?? '').trim(), childId: raw.childId as string | undefined, classroomId: raw.classroomId as string | undefined };
   }
 

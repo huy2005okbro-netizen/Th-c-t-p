@@ -19,19 +19,19 @@ async function signIn(page: Page, identifier: string, secret = password) {
 
 test('Email mẫu ADMIN: đăng nhập, hồ sơ, danh sách tài khoản và đăng xuất', async ({ page }) => {
   await signIn(page, 'quantri@nutrinest.test');
-  await expect(page).toHaveURL(/\/tong-quan$/);
+  await expect(page).toHaveURL(/\/bang-dieu-khien\/quan-tri$/);
   await expect(page.getByRole('region', { name: 'Tài khoản đang đăng nhập' })).toContainText('Quản trị hệ thống');
-  await expect(page.getByTestId('connection-status')).toHaveText('Kết nối thành công');
+  await expect(page.getByRole('region', { name: 'Số liệu trong phạm vi được phép' })).toBeVisible();
   expect((await page.evaluate(() => document.cookie)).includes('nutrinest_session')).toBe(false);
   expect(await page.evaluate(() => Object.keys(localStorage).length)).toBe(0);
   const cookies = await page.context().cookies();
   const session = cookies.find((cookie) => cookie.name === 'nutrinest_session');
   expect(!!session?.httpOnly && session.sameSite === 'Lax').toBe(true);
-  await page.getByRole('link', { name: 'Hồ sơ cá nhân', exact: true }).click();
+  await page.getByRole('region', { name: 'Tài khoản đang đăng nhập' }).getByRole('link', { name: 'Hồ sơ cá nhân', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Hồ sơ cá nhân' })).toBeVisible();
-  await expect(page.getByText('Quản trị hệ thống (ADMIN)')).toBeVisible();
-  await page.getByRole('link', { name: 'Quản lý tài khoản', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Danh sách tài khoản' })).toBeVisible();
+  await expect(page.locator('.bang-ho-so')).toContainText('Quản trị hệ thống');
+  await page.getByRole('navigation', { name: 'Điều hướng chức năng' }).getByRole('link', { name: 'Tài khoản và vai trò', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Tài khoản và vai trò' })).toBeVisible();
   expect(await page.locator('tbody tr').count()).toBeGreaterThanOrEqual(6);
   await expect(page.locator('table').getByRole('cell', { name: /quantri@nutrinest.test/ })).toBeVisible();
   await page.screenshot({ path: 'artifacts/buoi-5-admin.png', fullPage: true });
@@ -51,8 +51,8 @@ test('Sai mật khẩu và tài khoản không tồn tại: thông báo chung, �
 
 test('Phụ huynh đăng nhập bằng username; bị chặn trang/API quản trị; cookie cũ bị thu hồi', async ({ page }) => {
   await signIn(page, ' PHUHUYNH ');
-  await expect(page).toHaveURL(/tong-quan/);
-  await expect(page.getByRole('link', { name: 'Quản lý tài khoản', exact: true })).toHaveCount(0);
+  await expect(page).toHaveURL(/bang-dieu-khien\/phu-huynh/);
+  await expect(page.getByRole('link', { name: 'Tài khoản và vai trò', exact: true })).toHaveCount(0);
   await page.goto('/quan-tri');
   await expect(page).toHaveURL(/khong-co-quyen/);
   await expect(page.getByRole('heading', { name: 'Bạn không có quyền truy cập' })).toBeVisible();
@@ -95,7 +95,7 @@ test('Mobile: đăng nhập bằng username giáo viên và bố cục không tr
   await page.getByRole('button', { name: 'Ẩn mật khẩu' }).click();
   await page.screenshot({ path: 'artifacts/buoi-5-dang-nhap-mobile.png', fullPage: true });
   await signIn(page, 'giaovien');
-  await expect(page).toHaveURL(/tong-quan/);
+  await expect(page).toHaveURL(/bang-dieu-khien\/giao-vien/);
   await expect(page.getByRole('region', { name: 'Tài khoản đang đăng nhập' })).toContainText('Giáo viên');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click();
@@ -112,7 +112,7 @@ test('Mất kết nối API đăng nhập: thông báo rõ ràng và không chuy
 
 test('Kiểm tra phiên nền không ghi đè thông báo đăng xuất khi hai request chạy đồng thời', async ({ page }) => {
   await signIn(page, 'giaovien');
-  await expect(page).toHaveURL(/tong-quan/);
+  await expect(page).toHaveURL(/bang-dieu-khien\/giao-vien/);
   let notifyRevoked!: () => void;
   let finishLogout!: () => void;
   const revoked = new Promise<void>((resolve) => { notifyRevoked = resolve; });
@@ -128,7 +128,7 @@ test('Kiểm tra phiên nền không ghi đè thông báo đăng xuất khi hai 
   const checked = page.waitForResponse((response) => response.url().endsWith('/api/auth/me') && response.status() === 401);
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await checked;
-  await expect(page).toHaveURL(/tong-quan/);
+  await expect(page).toHaveURL(/bang-dieu-khien\/giao-vien/);
   finishLogout();
   await expect(page).toHaveURL(/reason=logout/);
 });

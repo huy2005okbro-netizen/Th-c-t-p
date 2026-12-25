@@ -2,7 +2,7 @@
 
 Hệ thống quản lý khẩu phần ăn trẻ mầm non. **Buổi 1** xây dựng nền tảng Web ↔ Backend; **Buổi 3** bổ sung PostgreSQL, Prisma và ERD; **Buổi 5** hoàn thiện đăng nhập, đăng xuất, phiên PostgreSQL và phân quyền tài khoản. Phần dữ liệu và xác thực được đối chiếu với `Dac_ta_chi_tiet_NutriNest.docx` phiên bản 2.0 đã cung cấp.
 
-Web tiếng Việt, giao diện xanh lá và kem, hỗ trợ máy tính và điện thoại. Dashboard gọi trực tiếp API từ trình duyệt, hiển thị trạng thái, thời gian phản hồi, thời điểm kiểm tra và JSON thực tế. Tự kiểm tra mỗi 30 giây, có nút thử lại và thời gian chờ 5 giây. Khi API lỗi, giao diện hiển thị lỗi và không dùng dữ liệu giả.
+Web tiếng Việt, giao diện xanh lá và kem, hỗ trợ máy tính và điện thoại. Bảng điều khiển dùng một bố cục chung và menu riêng theo sáu vai trò, gọi API đọc dữ liệu PostgreSQL theo quyền. Trang kiểm tra kết nối công khai tại `/` vẫn được giữ, tự kiểm tra mỗi 30 giây, có nút thử lại và thời gian chờ 5 giây. Khi API lỗi, giao diện hiển thị lỗi và không dùng dữ liệu giả.
 
 ## Công nghệ và phạm vi
 
@@ -14,7 +14,8 @@ Web tiếng Việt, giao diện xanh lá và kem, hỗ trợ máy tính và đi�
 - Backend biên dịch bằng `tsc`; `tsc-watch` tự biên dịch và khởi động lại khi sửa mã. Không cần cài Nest CLI toàn cục.
 - Schema hiện có **68 bảng nghiệp vụ, 186 khóa ngoại, 24 enum**, bảy migration và dữ liệu mẫu. Migration Buổi 5 chỉ thêm `users.username` cùng ràng buộc; giữ nguyên mật khẩu băm, email và vai trò cũ.
 - Có đăng nhập bằng email/username, đăng xuất thu hồi phiên, hồ sơ cá nhân và danh sách tài khoản chỉ đọc dành cho ADMIN. Guard mặc định bảo vệ API mới; route công khai phải khai báo `@Public()`, route hạn chế vai trò khai báo `@Roles(...)`.
-- Chưa triển khai CRUD nghiệp vụ, tạo/sửa/khóa tài khoản qua Web, khôi phục mật khẩu, bộ tính khẩu phần hoàn chỉnh hoặc React Native. Phạm vi lớp/trẻ theo giáo viên và phụ huynh sẽ được kiểm tra khi có API nghiệp vụ đó. Các mục tương ứng vẫn ghi “Sắp có”.
+- Có sáu tổng quan và 27 danh mục **xem dữ liệu thực** tại `/bang-dieu-khien/...`, dùng API mới theo vai trò trên schema hiện có. Giáo viên chỉ xem lớp phân công; phụ huynh chỉ xem trẻ có liên kết đã xác minh, thực đơn công bố và tình trạng ăn được chia sẻ.
+- Chưa triển khai CRUD nghiệp vụ, tạo/sửa/khóa tài khoản, phê duyệt thực đơn, ghi điểm danh/báo nghỉ/chốt suất/tình trạng ăn, xác nhận kho/kiểm thực qua Web, khôi phục mật khẩu hoặc React Native. Những màn tương ứng ghi rõ chế độ xem; không có nút thao tác giả hoặc dữ liệu thay thế khi API lỗi. Báo cáo hiện chỉ tổng hợp trạng thái phiên bản thực đơn.
 - Tài liệu hiện hành: [báo cáo đối chiếu Buổi 3](docs/BUOI-3-DOI-CHIEU.md), [FR01–FR15 và AT01–AT09](docs/database/DOI-CHIEU-DAC-TA.md), [ERD](docs/database/ERD.md), [ERD dạng SVG](docs/database/nutrinest-erd.svg), [giải thích thiết kế](docs/database/THIET-KE.md), [từ điển cột](docs/database/TU-DIEN-COT.md). [Báo cáo lần đầu](docs/BUOI-3.md) được giữ làm mốc lịch sử.
 
 ## Chạy trên Windows (PowerShell)
@@ -154,8 +155,21 @@ Nếu nâng cấp từ Buổi 3, chạy `npm run db:backup`, `npm run db:migrate
 1. Chạy `npm run dev` tại `D:\NutriNest`.
 2. Mở **[http://localhost:3000/dang-nhap](http://localhost:3000/dang-nhap)**. Có thể dùng email hoặc username trong bảng tài khoản mẫu. Định danh bỏ khoảng trắng đầu/cuối và không phân biệt hoa/thường; mật khẩu giữ nguyên mọi ký tự.
 3. Lấy mật khẩu mẫu từ `SEED_DEMO_PASSWORD` trong file `.env` cục bộ. Không dùng mật khẩu PostgreSQL để đăng nhập Web.
-4. Sau đăng nhập, Web mở `/tong-quan`, hiển thị tài khoản và vai trò. `/tai-khoan` hiển thị hồ sơ; `/quan-tri` chỉ cho ADMIN xem danh sách tài khoản. Năm vai trò còn lại nhận trang không có quyền và API trả 403.
+4. Sau đăng nhập, `/bang-dieu-khien` chuyển tới tổng quan của vai trò được cấp. Hồ sơ tại `/bang-dieu-khien/tai-khoan`; danh sách tài khoản tại `/bang-dieu-khien/quan-tri/tai-khoan`, chỉ dành cho ADMIN. Tài khoản nhiều vai trò có mục chuyển không gian theo đúng các vai trò đã được cấp.
 5. Nhấn **Đăng xuất**. NestJS thu hồi phiên trong PostgreSQL rồi xóa cookie. Cookie cũ không thể dùng lại, kể cả khi gọi API trực tiếp. Trang riêng khi chưa đăng nhập chuyển về `/dang-nhap`.
+
+Các liên kết cũ `/tong-quan`, `/tai-khoan`, `/quan-tri` vẫn được kiểm tra đăng nhập/quyền và chuyển hướng tới đường dẫn mới; không còn bố cục dashboard trùng lặp.
+
+| Vai trò | Đường dẫn không gian | Danh mục đọc dữ liệu hiện có |
+| --- | --- | --- |
+| Quản trị viên | `/bang-dieu-khien/quan-tri` | Tài khoản/vai trò, lớp học, hồ sơ trẻ, nhật ký |
+| Ban giám hiệu | `/bang-dieu-khien/ban-giam-hieu` | Hồ sơ chờ duyệt, cảnh báo rà soát thực đơn, tổng hợp trạng thái |
+| Dinh dưỡng | `/bang-dieu-khien/dinh-duong` | Nguyên liệu, món, phiên bản thực đơn, bản tính khẩu phần, dự trù, chi phí dự kiến |
+| Nhà bếp | `/bang-dieu-khien/nha-bep` | Kế hoạch bữa ăn, tồn lô/khả dụng, nhà cung cấp, sổ kiểm thực/lưu mẫu |
+| Giáo viên | `/bang-dieu-khien/giao-vien` | Lớp phân công, điểm danh theo bữa, báo nghỉ, bản chốt suất, tình trạng ăn |
+| Phụ huynh | `/bang-dieu-khien/phu-huynh` | Trẻ liên kết đã xác minh, thực đơn công bố, báo nghỉ đã gửi, tình trạng ăn được chia sẻ, thông báo của mình |
+
+Các danh mục có tìm kiếm/phân trang, trạng thái trống và lỗi rõ ràng. API đọc là `GET /api/bang-dieu-khien/:vai-tro` và `GET /api/bang-dieu-khien/:vai-tro/:chuc-nang`; mỗi yêu cầu đều kiểm tra phiên, vai trò và phạm vi. Không có API CRUD giả. Xem [cấu trúc Web và phạm vi thực sự hoạt động](docs/CAU-TRUC-WEB.md) cùng [quy tắc API đọc](docs/API-BANG-DIEU-KHIEN.md).
 
 Các API NestJS (cổng 3001):
 
@@ -219,6 +233,7 @@ npm run test:browser
 npm run test:database
 npm run test:spec
 npm run test:auth
+npm run test:dashboard
 ```
 
 - Smoke (10 nhóm): cấu hình môi trường hợp lệ/không hợp lệ, health HTTP 200 và schema, timestamp mới, CORS GET/preflight/origin lạ, route không tồn tại 404, Web HTTP 200, health PostgreSQL và danh mục sáu vai trò qua Prisma.
@@ -229,6 +244,8 @@ npm run test:auth
 - Các tình huống lỗi trình duyệt được mô phỏng có chủ đích trong bài kiểm thử; ca thành công và khôi phục gọi Backend thật.
 - `test:auth` thử mật khẩu scrypt cũ, sáu vai trò, dữ liệu thiếu, tài khoản khóa, hết hạn/thu hồi phiên, CSRF, thay đổi quyền và giới hạn thử sai. Fixture riêng được dọn sau thử nghiệm; không sửa/khóa tài khoản mẫu hiện có.
 - Browser có thêm các ca xác thực thật, chặn trang riêng, đăng xuất và mobile. Ca lỗi mạng và ca tranh chấp dùng điều khiển mạng có chủ đích; không ghi trace/video/ảnh lỗi tự động cho bài đăng nhập để tránh lưu bí mật. Chạy các bộ kiểm tra database và xác thực lần lượt để tránh số phiên thay đổi trong lúc kiểm tra seed.
+- `test:dashboard` kiểm tra sáu tổng quan/27 danh mục, 30 cặp truy cập chéo và đổi mã lớp/trẻ; thử cả liên kết chưa xác minh, chia sẻ với phụ huynh, bộ lọc sai và vai trò chưa gắn trường. Fixture riêng được dọn sau thử nghiệm.
+- `tests/role-structure.spec.ts` kiểm tra điều hướng sáu vai trò, toàn bộ danh mục dùng dữ liệu từ API thật, chặn đường dẫn sai quyền, tìm kiếm/trạng thái trống/lỗi bộ lọc, mobile và tương thích đường dẫn cũ.
 - Ảnh desktop, mobile và trạng thái lỗi lưu tại `artifacts/`; trace khi lỗi lưu tại `test-results/`. Các thư mục sinh tự động được bỏ qua trong Git.
 
 Nếu không có Edge, cài Chromium cho Playwright và chọn kênh:
@@ -255,6 +272,7 @@ NutriNest/
 │   │   ├── src/
 │   │   │   ├── database/     # PrismaService, DatabaseModule
 │   │   │   ├── auth/         # Đăng nhập, phiên PostgreSQL, guard và phân quyền
+│   │   │   ├── dashboard/    # API đọc theo vai trò và phạm vi lớp/trẻ
 │   │   │   ├── roles/        # API danh mục vai trò
 │   │   │   ├── nutrition/    # Hàm Decimal, không phải API khẩu phần hoàn chỉnh
 │   │   │   ├── health/health.controller.ts
@@ -267,9 +285,18 @@ NutriNest/
 │   │   └── package.json
 │   └── web/
 │       ├── src/
-│       │   ├── app/          # Trang chủ, đăng nhập, tổng quan, hồ sơ, quản trị và auth proxy
-│       │   ├── lib/          # Kiểu tài khoản và xác thực phía server
-│       │   └── components/   # Dashboard, minh họa SVG cục bộ
+│       │   ├── app/
+│       │   │   ├── dang-nhap/
+│       │   │   └── bang-dieu-khien/ # layout chung, sáu tổng quan và 27 danh mục
+│       │   │       ├── quan-tri/
+│       │   │       ├── ban-giam-hieu/
+│       │   │       ├── dinh-duong/
+│       │   │       ├── nha-bep/
+│       │   │       ├── giao-vien/
+│       │   │       └── phu-huynh/
+│       │   ├── thanh-phan/   # bo-cuc, dieu-huong, bang-bieu, bieu-mau
+│       │   ├── chuc-nang/    # xac-thuc, thuc-don, tre-em, diem-danh, kho, bao-cao
+│       │   └── tien-ich/     # api.ts và phan-quyen.ts
 │       ├── .env.example
 │       ├── next.config.ts
 │       ├── postcss.config.mjs
@@ -279,6 +306,7 @@ NutriNest/
 │   ├── BUOI-3.md            # Kết quả migration, seed, kết nối database
 │   ├── BUOI-3-DOI-CHIEU.md   # Cập nhật sau khi đọc đặc tả 2.0
 │   ├── BUOI-5.md            # Xác thực, phân quyền, kết quả kiểm thử
+│   ├── CAU-TRUC-WEB.md      # Cấu trúc hiện hành, chức năng đọc và phần chưa triển khai
 │   ├── database/            # ERD, giải thích bảng và từ điển cột
 │   └── minh-chung/          # Ảnh minh chứng đã chọn để đưa lên GitHub
 ├── scripts/smoke.mjs

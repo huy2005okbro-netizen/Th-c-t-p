@@ -15,3 +15,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Cấu trúc NutriNest
+
+- Các trang chức năng nằm trong `src/app/bang-dieu-khien/<vai-tro>/`; dùng một `layout.tsx` chung. Tên đường dẫn chức năng dùng tiếng Việt không dấu, nội dung giao diện dùng tiếng Việt có dấu.
+- Thành phần dùng chung ở `src/thanh-phan/`, nghiệp vụ ở `src/chuc-nang/`, kết nối API và ánh xạ quyền ở `src/tien-ich/`. Tái sử dụng các phần đã có thay vì tạo lại `components/` hoặc `lib/` song song.
+- Kiểm tra phiên/quyền trong từng trang phía server và phạm vi dữ liệu tại Backend. Không coi việc ẩn menu là bảo vệ quyền; không trả dữ liệu lớp/trẻ ngoài phân công hoặc liên kết xác minh.
+- Các danh mục hiện chỉ đọc dữ liệu thật. Không thêm nút ghi giả, dữ liệu dự phòng giả hoặc gọi chức năng chưa có là đã hoàn thành. Giữ các tuyến cũ dưới dạng chuyển hướng có kiểm tra quyền.

@@ -33,7 +33,7 @@ export function LoginForm() {
       const password = form.elements.namedItem('password') as HTMLInputElement;
       password.value = '';
       if (!response.ok) { setError(body.message ?? 'Không đăng nhập được. Vui lòng thử lại.'); return; }
-      window.location.replace('/tong-quan');
+      window.location.replace('/bang-dieu-khien');
     } catch { setError('Chưa kết nối được dịch vụ đăng nhập. Vui lòng thử lại sau.'); }
     finally { (form.elements.namedItem('password') as HTMLInputElement).value = ''; setPending(false); }
   }

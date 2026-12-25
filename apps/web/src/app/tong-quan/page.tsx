@@ -1,9 +1,5 @@
-import { requireSession } from '@/lib/auth-server';
-import { SessionPanel } from '@/components/session-panel';
-import { HealthDashboard } from '@/components/health-dashboard';
+import { redirect } from 'next/navigation';
+import { requireSession } from '@/chuc-nang/xac-thuc/phien-may-chu';
+import { trangMacDinh } from '@/tien-ich/phan-quyen';
 
-export const metadata = { title: 'Tổng quan | NutriNest' };
-export default async function DashboardPage() {
-  const session = await requireSession();
-  return <><div className="protected-heading"><SessionPanel session={session} /></div><HealthDashboard authenticated /></>;
-}
+export default async function LegacyOverview(){const session=await requireSession();redirect(trangMacDinh(session.account));}
