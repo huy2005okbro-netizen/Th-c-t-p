@@ -28,7 +28,7 @@ export async function hienThiTongQuan(area:KhongGian){
     <section className="bang-so-lieu" aria-label="Số liệu trong phạm vi được phép">{data.metrics.map(metric=><article key={metric.label}><p>{metric.label}</p><strong>{metric.value.toLocaleString('vi-VN')}</strong><small>Dữ liệu hiện có</small></article>)}</section>
     <div className="bang-tieu-de-nho"><h2>Chức năng của bạn</h2><span>Cập nhật lúc {new Date(data.updatedAt).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</span></div>
     <section className="bang-cac-muc" aria-label="Danh mục chức năng">{data.modules.map(module=><Link key={module.slug} href={`${duongDanKhongGian(area)}/${module.slug}`}><span className="bang-bieu-tuong"><Leaf size={20}/></span><h3>{module.title}</h3><p>Xem dữ liệu trong phạm vi được phép</p><span className="bang-mo-muc">Mở danh sách<ArrowRight size={16}/></span></Link>)}</section>
-    <p className="bang-che-do"><Info size={17}/>Các màn hiện hỗ trợ xem dữ liệu. Thao tác tạo, sửa và xác nhận nghiệp vụ sẽ được bổ sung sau.</p>
+    <p className="bang-che-do"><Info size={17}/>{area==='ban-giam-hieu'?'Bạn có thể duyệt hoặc trả lại phiên bản đang chờ duyệt.':area==='giao-vien'?'Bạn có thể sửa điểm danh và mức ăn đã lưu trong lớp phụ trách.':'Các danh mục hiện hỗ trợ tra cứu dữ liệu đã lưu.'}</p>
   </>;
 }
 
@@ -44,13 +44,13 @@ export async function hienThiDanhMuc(area:KhongGian,section:string,searchParams:
   }
   let data;
   try{
-    const loader=['thuc-don','duyet-thuc-don','canh-bao','nguyen-lieu','mon-an','khau-phan','du-tru','chi-phi'].includes(section)?layDuLieuThucDon:
-      ['lop-hoc','tre-em','lop-cua-toi','con-cua-toi'].includes(section)?layDuLieuTreEm:
+    const loader=['thuc-don','thuc-don-da-duyet','duyet-thuc-don','canh-bao','nguyen-lieu','mon-an','khau-phan','du-tru','chi-phi'].includes(section)?layDuLieuThucDon:
+      ['lop-hoc','tre-em','lien-ket-phu-huynh-tre','lop-cua-toi','con-cua-toi'].includes(section)?layDuLieuTreEm:
       ['diem-danh','bao-nghi','chot-suat','tinh-trang-an'].includes(section)?layDuLieuDiemDanh:
       ['chuan-bi-bua-an','kho','nha-cung-cap','kiem-thuc-luu-mau'].includes(section)?layDuLieuKho:
       ['bao-cao','nhat-ky'].includes(section)?layDuLieuBaoCao:layDanhMuc;
     data=await loader(area,section,filters);
   }catch(error){return loiDuLieu(error);}
   const path=`${duongDanKhongGian(area)}/${section}`;
-  return <><div className="bang-tieu-de"><p>{config.name.toLocaleUpperCase('vi-VN')}</p><h1>{data.title}</h1><span>Danh sách lấy trực tiếp từ dữ liệu hiện có.</span></div><div className="bang-ghi-chu"><Info size={18}/><p>{data.note}</p><span>Chế độ xem</span></div><BoLocDanhSach path={path} filters={filters}/><BangDuLieuChung data={data} path={path} filters={filters}/></>;
+  return <><div className="bang-tieu-de"><p>{config.name.toLocaleUpperCase('vi-VN')}</p><h1>{data.title}</h1><span>Danh sách lấy trực tiếp từ dữ liệu hiện có.</span></div><div className="bang-ghi-chu"><Info size={18}/><p>{data.note}</p><span>{data.readOnly?'Chế độ xem':section==='duyet-thuc-don'?'Xét duyệt':'Cập nhật theo lớp'}</span></div><BoLocDanhSach path={path} filters={filters}/><BangDuLieuChung key={path} data={data} path={path} filters={filters}/></>;
 }

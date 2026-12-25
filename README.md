@@ -2,7 +2,7 @@
 
 Hệ thống quản lý khẩu phần ăn trẻ mầm non. **Buổi 1** xây dựng nền tảng Web ↔ Backend; **Buổi 3** bổ sung PostgreSQL, Prisma và ERD; **Buổi 5** hoàn thiện đăng nhập, đăng xuất, phiên PostgreSQL và phân quyền tài khoản. Phần dữ liệu và xác thực được đối chiếu với `Dac_ta_chi_tiet_NutriNest.docx` phiên bản 2.0 đã cung cấp.
 
-Web tiếng Việt, giao diện xanh lá và kem, hỗ trợ máy tính và điện thoại. Bảng điều khiển dùng một bố cục chung và menu riêng theo sáu vai trò, gọi API đọc dữ liệu PostgreSQL theo quyền. Trang kiểm tra kết nối công khai tại `/` vẫn được giữ, tự kiểm tra mỗi 30 giây, có nút thử lại và thời gian chờ 5 giây. Khi API lỗi, giao diện hiển thị lỗi và không dùng dữ liệu giả.
+Web tiếng Việt, giao diện xanh lá và kem, hỗ trợ máy tính và điện thoại. Bảng điều khiển dùng một bố cục chung và menu riêng theo sáu vai trò, đọc và cập nhật dữ liệu PostgreSQL theo quyền. Trang kiểm tra kết nối công khai tại `/` vẫn được giữ, tự kiểm tra mỗi 30 giây, có nút thử lại và thời gian chờ 5 giây. Khi API lỗi, giao diện hiển thị lỗi và không dùng dữ liệu giả.
 
 ## Công nghệ và phạm vi
 
@@ -14,8 +14,9 @@ Web tiếng Việt, giao diện xanh lá và kem, hỗ trợ máy tính và đi�
 - Backend biên dịch bằng `tsc`; `tsc-watch` tự biên dịch và khởi động lại khi sửa mã. Không cần cài Nest CLI toàn cục.
 - Schema hiện có **68 bảng nghiệp vụ, 186 khóa ngoại, 24 enum**, bảy migration và dữ liệu mẫu. Migration Buổi 5 chỉ thêm `users.username` cùng ràng buộc; giữ nguyên mật khẩu băm, email và vai trò cũ.
 - Có đăng nhập bằng email/username, đăng xuất thu hồi phiên, hồ sơ cá nhân và danh sách tài khoản chỉ đọc dành cho ADMIN. Guard mặc định bảo vệ API mới; route công khai phải khai báo `@Public()`, route hạn chế vai trò khai báo `@Roles(...)`.
-- Có sáu tổng quan và 27 danh mục **xem dữ liệu thực** tại `/bang-dieu-khien/...`, dùng API mới theo vai trò trên schema hiện có. Giáo viên chỉ xem lớp phân công; phụ huynh chỉ xem trẻ có liên kết đã xác minh, thực đơn công bố và tình trạng ăn được chia sẻ.
-- Chưa triển khai CRUD nghiệp vụ, tạo/sửa/khóa tài khoản, phê duyệt thực đơn, ghi điểm danh/báo nghỉ/chốt suất/tình trạng ăn, xác nhận kho/kiểm thực qua Web, khôi phục mật khẩu hoặc React Native. Những màn tương ứng ghi rõ chế độ xem; không có nút thao tác giả hoặc dữ liệu thay thế khi API lỗi. Báo cáo hiện chỉ tổng hợp trạng thái phiên bản thực đơn.
+- Có **sáu tổng quan và 29 danh mục**. Web kiểm tra vai trò phía máy chủ. NestJS kiểm tra phiên, vai trò, trường và quan hệ với lớp hoặc trẻ trên từng yêu cầu nghiệp vụ.
+- Ban giám hiệu có thể duyệt hoặc trả lại bản chờ duyệt. Giáo viên có thể sửa điểm danh và mức ăn đã lưu trong phạm vi lớp phụ trách. Bản ghi có lịch sử và kiểm tra phiên bản khi cập nhật.
+- Các màn còn lại phục vụ tra cứu. Chưa có thao tác quản lý tài khoản và liên kết, lập/gửi/công bố thực đơn, tạo điểm danh hoặc mức ăn mới, xử lý nghỉ, chốt suất, tính lại khẩu phần, xác nhận kho hay kiểm thực. Báo cáo hiện tổng hợp trạng thái phiên bản thực đơn.
 - Tài liệu hiện hành: [báo cáo đối chiếu Buổi 3](docs/BUOI-3-DOI-CHIEU.md), [FR01–FR15 và AT01–AT09](docs/database/DOI-CHIEU-DAC-TA.md), [ERD](docs/database/ERD.md), [ERD dạng SVG](docs/database/nutrinest-erd.svg), [giải thích thiết kế](docs/database/THIET-KE.md), [từ điển cột](docs/database/TU-DIEN-COT.md). [Báo cáo lần đầu](docs/BUOI-3.md) được giữ làm mốc lịch sử.
 
 ## Chạy trên Windows (PowerShell)
@@ -160,16 +161,24 @@ Nếu nâng cấp từ Buổi 3, chạy `npm run db:backup`, `npm run db:migrate
 
 Các liên kết cũ `/tong-quan`, `/tai-khoan`, `/quan-tri` vẫn được kiểm tra đăng nhập/quyền và chuyển hướng tới đường dẫn mới; không còn bố cục dashboard trùng lặp.
 
-| Vai trò | Đường dẫn không gian | Danh mục đọc dữ liệu hiện có |
-| --- | --- | --- |
-| Quản trị viên | `/bang-dieu-khien/quan-tri` | Tài khoản/vai trò, lớp học, hồ sơ trẻ, nhật ký |
-| Ban giám hiệu | `/bang-dieu-khien/ban-giam-hieu` | Hồ sơ chờ duyệt, cảnh báo rà soát thực đơn, tổng hợp trạng thái |
-| Dinh dưỡng | `/bang-dieu-khien/dinh-duong` | Nguyên liệu, món, phiên bản thực đơn, bản tính khẩu phần, dự trù, chi phí dự kiến |
-| Nhà bếp | `/bang-dieu-khien/nha-bep` | Kế hoạch bữa ăn, tồn lô/khả dụng, nhà cung cấp, sổ kiểm thực/lưu mẫu |
-| Giáo viên | `/bang-dieu-khien/giao-vien` | Lớp phân công, điểm danh theo bữa, báo nghỉ, bản chốt suất, tình trạng ăn |
-| Phụ huynh | `/bang-dieu-khien/phu-huynh` | Trẻ liên kết đã xác minh, thực đơn công bố, báo nghỉ đã gửi, tình trạng ăn được chia sẻ, thông báo của mình |
+Mỗi menu bắt đầu bằng **Tổng quan**. Thanh trên cùng hiển thị tên người dùng, vai trò hiện tại và nút đăng xuất. Các chức năng còn lại theo đúng thứ tự sau.
 
-Các danh mục có tìm kiếm/phân trang, trạng thái trống và lỗi rõ ràng. API đọc là `GET /api/bang-dieu-khien/:vai-tro` và `GET /api/bang-dieu-khien/:vai-tro/:chuc-nang`; mỗi yêu cầu đều kiểm tra phiên, vai trò và phạm vi. Không có API CRUD giả. Xem [cấu trúc Web và phạm vi thực sự hoạt động](docs/CAU-TRUC-WEB.md) cùng [quy tắc API đọc](docs/API-BANG-DIEU-KHIEN.md).
+| Vai trò | Đường dẫn dưới `/bang-dieu-khien/` | Menu riêng |
+| --- | --- | --- |
+| ADMIN | `quan-tri` | Tài khoản và vai trò, Lớp học, Hồ sơ trẻ, Liên kết phụ huynh–trẻ, Nhật ký thao tác |
+| PRINCIPAL | `ban-giam-hieu` | Duyệt thực đơn, Cảnh báo, Báo cáo |
+| NUTRITIONIST | `dinh-duong` | Nguyên liệu, Món ăn và công thức, Thực đơn, Tính khẩu phần, Dự trù, Chi phí |
+| KITCHEN | `nha-bep` | Thực đơn đã duyệt, Chuẩn bị bữa ăn, Kho, Nhà cung cấp, Kiểm thực và lưu mẫu |
+| TEACHER | `giao-vien` | Lớp được phân công, Điểm danh, Báo nghỉ, Chốt suất, Tình trạng ăn |
+| PARENT | `phu-huynh` | Trẻ đã liên kết, Thực đơn, Báo nghỉ, Tình trạng ăn, Thông báo |
+
+Khi nhập URL ngoài vai trò được cấp, Web chuyển tới `/khong-co-quyen`. API trả 401 nếu thiếu phiên, 403 nếu sai quyền và 404 nếu mã lớp, trẻ hoặc bản ghi nằm ngoài phạm vi. ADMIN không thừa hưởng quyền của năm vai trò còn lại.
+
+- Đăng nhập bằng `bangiamhieu`, mở **Duyệt thực đơn → Xét duyệt** trên bản chờ duyệt. Trả lại bắt buộc ghi lý do. Không được tự duyệt bản do mình lập. Sau khi duyệt, bếp xem được phiên bản hợp lệ. Phụ huynh chỉ thấy bản đã công bố cho lớp của trẻ đã liên kết và xác minh.
+- Đăng nhập bằng `giaovien`, mở **Điểm danh** hoặc **Tình trạng ăn → Chỉnh sửa** trên bản ghi đủ điều kiện. Chọn trạng thái mới và nhập lý do. Điểm danh đã chốt suất hoặc có kết quả ăn không được sửa trực tiếp. Hồ sơ gốc thuộc phạm vi quản trị.
+- Nếu không có phiên bản chờ duyệt, trang hiển thị danh sách trống. Dữ liệu mẫu kiểm tra ngày 25/12/2026 có một phiên bản hợp lệ cho bếp, chưa có bản chờ duyệt hay đã công bố. Không thay đổi dữ liệu mẫu để làm xuất hiện nút duyệt.
+
+Xem [API và điều kiện cập nhật](docs/API-BANG-DIEU-KHIEN.md) và [mốc tổ chức cấu trúc Web ban đầu](docs/CAU-TRUC-WEB.md).
 
 Các API NestJS (cổng 3001):
 
@@ -244,8 +253,9 @@ npm run test:dashboard
 - Các tình huống lỗi trình duyệt được mô phỏng có chủ đích trong bài kiểm thử; ca thành công và khôi phục gọi Backend thật.
 - `test:auth` thử mật khẩu scrypt cũ, sáu vai trò, dữ liệu thiếu, tài khoản khóa, hết hạn/thu hồi phiên, CSRF, thay đổi quyền và giới hạn thử sai. Fixture riêng được dọn sau thử nghiệm; không sửa/khóa tài khoản mẫu hiện có.
 - Browser có thêm các ca xác thực thật, chặn trang riêng, đăng xuất và mobile. Ca lỗi mạng và ca tranh chấp dùng điều khiển mạng có chủ đích; không ghi trace/video/ảnh lỗi tự động cho bài đăng nhập để tránh lưu bí mật. Chạy các bộ kiểm tra database và xác thực lần lượt để tránh số phiên thay đổi trong lúc kiểm tra seed.
-- `test:dashboard` kiểm tra sáu tổng quan/27 danh mục, 30 cặp truy cập chéo và đổi mã lớp/trẻ; thử cả liên kết chưa xác minh, chia sẻ với phụ huynh, bộ lọc sai và vai trò chưa gắn trường. Fixture riêng được dọn sau thử nghiệm.
-- `tests/role-structure.spec.ts` kiểm tra điều hướng sáu vai trò, toàn bộ danh mục dùng dữ liệu từ API thật, chặn đường dẫn sai quyền, tìm kiếm/trạng thái trống/lỗi bộ lọc, mobile và tương thích đường dẫn cũ.
+- `test:dashboard` kiểm tra sáu tổng quan/29 danh mục, 30 cặp truy cập chéo tổng quan, 145 lần gọi trực tiếp danh mục sai quyền và đổi mã lớp/trẻ; thử cả liên kết chưa xác minh, chia sẻ với phụ huynh, bộ lọc sai và vai trò chưa gắn trường. Fixture riêng được dọn sau thử nghiệm.
+- `test:actions` chỉ chạy trên **bản sao riêng mới** có dữ liệu mẫu vì bài thử ghi lịch sử thật. Xem [cách chạy tách biệt](docs/API-BANG-DIEU-KHIEN.md#kiem-thu-ghi).
+- `tests/role-structure.spec.ts` kiểm tra tên, thứ tự và đích đến của từng liên kết, điều hướng sáu vai trò, toàn bộ danh mục dùng dữ liệu từ API thật, chặn đường dẫn sai quyền, tìm kiếm/trạng thái trống/lỗi bộ lọc, mobile và tương thích đường dẫn cũ.
 - Ảnh desktop, mobile và trạng thái lỗi lưu tại `artifacts/`; trace khi lỗi lưu tại `test-results/`. Các thư mục sinh tự động được bỏ qua trong Git.
 
 Nếu không có Edge, cài Chromium cho Playwright và chọn kênh:
@@ -272,7 +282,7 @@ NutriNest/
 │   │   ├── src/
 │   │   │   ├── database/     # PrismaService, DatabaseModule
 │   │   │   ├── auth/         # Đăng nhập, phiên PostgreSQL, guard và phân quyền
-│   │   │   ├── dashboard/    # API đọc theo vai trò và phạm vi lớp/trẻ
+│   │   │   ├── dashboard/    # Phân quyền, đọc và ghi theo trường, lớp, trẻ
 │   │   │   ├── roles/        # API danh mục vai trò
 │   │   │   ├── nutrition/    # Hàm Decimal, không phải API khẩu phần hoàn chỉnh
 │   │   │   ├── health/health.controller.ts
@@ -287,7 +297,7 @@ NutriNest/
 │       ├── src/
 │       │   ├── app/
 │       │   │   ├── dang-nhap/
-│       │   │   └── bang-dieu-khien/ # layout chung, sáu tổng quan và 27 danh mục
+│       │   │   └── bang-dieu-khien/ # layout chung, sáu tổng quan và 29 danh mục
 │       │   │       ├── quan-tri/
 │       │   │       ├── ban-giam-hieu/
 │       │   │       ├── dinh-duong/
@@ -306,7 +316,7 @@ NutriNest/
 │   ├── BUOI-3.md            # Kết quả migration, seed, kết nối database
 │   ├── BUOI-3-DOI-CHIEU.md   # Cập nhật sau khi đọc đặc tả 2.0
 │   ├── BUOI-5.md            # Xác thực, phân quyền, kết quả kiểm thử
-│   ├── CAU-TRUC-WEB.md      # Cấu trúc hiện hành, chức năng đọc và phần chưa triển khai
+│   ├── CAU-TRUC-WEB.md      # Mốc tổ chức Web ban đầu
 │   ├── database/            # ERD, giải thích bảng và từ điển cột
 │   └── minh-chung/          # Ảnh minh chứng đã chọn để đưa lên GitHub
 ├── scripts/smoke.mjs

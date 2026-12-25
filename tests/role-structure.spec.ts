@@ -6,6 +6,14 @@ import { AREAS } from '../apps/api/src/dashboard/dashboard.config';
 test.use({trace:'off',screenshot:'off',video:'off'});
 const password=parse(readFileSync('apps/api/.env','utf8')).SEED_DEMO_PASSWORD;
 if(!password)throw new Error('Cần mật khẩu mẫu cục bộ; không đưa vào log.');
+const menu = [
+  ['Tổng quan','Tài khoản và vai trò','Lớp học','Hồ sơ trẻ','Liên kết phụ huynh–trẻ','Nhật ký thao tác'],
+  ['Tổng quan','Duyệt thực đơn','Cảnh báo','Báo cáo'],
+  ['Tổng quan','Nguyên liệu','Món ăn và công thức','Thực đơn','Tính khẩu phần','Dự trù','Chi phí'],
+  ['Tổng quan','Thực đơn đã duyệt','Chuẩn bị bữa ăn','Kho','Nhà cung cấp','Kiểm thực và lưu mẫu'],
+  ['Tổng quan','Lớp được phân công','Điểm danh','Báo nghỉ','Chốt suất','Tình trạng ăn'],
+  ['Tổng quan','Trẻ đã liên kết','Thực đơn','Báo nghỉ','Tình trạng ăn','Thông báo'],
+];
 const accounts=['quantri','bangiamhieu','dinhduong','nhanvienbep','giaovien','phuhuynh'];
 const areas=Object.keys(AREAS) as (keyof typeof AREAS)[];
 async function login(page:Page,identifier:string){
@@ -21,18 +29,29 @@ for(let index=0;index<areas.length;index++){
     test.setTimeout(120000);
     await login(page,accounts[index]);await expect(page).toHaveURL(new RegExp(`/bang-dieu-khien/${area}$`));
     const nav=page.getByRole('navigation',{name:'Điều hướng chức năng'});
-    await expect(nav.getByRole('link')).toHaveCount(Object.keys(config.sections).length+1);
+    await expect(nav.getByRole('link')).toHaveText(menu[index]);
+    await expect(page.locator('.bang-vi-tri strong')).toHaveText(config.name);
+    const me=await (await page.request.get('/api/auth/me')).json();
+    await expect(page.locator('.bang-nguoi-dung strong')).toHaveText(me.account.fullName);
+    await expect(page.getByRole('button',{name:'Đăng xuất',exact:true})).toBeVisible();
+    expect(me.account.roles.map((r:{code:string})=>r.code)).toEqual([config.role]);
+    await expect(page.locator('.bang-cac-muc h3')).toHaveText(menu[index].slice(1));
+    for(const [i,slug] of Object.keys(config.sections).entries()){
+      await expect(nav.getByRole('link').nth(i+1)).toHaveAttribute('href','/bang-dieu-khien/'+area+'/'+slug);
+    }
     await expect(page.getByRole('region',{name:'Số liệu trong phạm vi được phép'})).toBeVisible();
     for(const [section,title]of Object.entries(config.sections)){
       await page.goto(`/bang-dieu-khien/${area}/${section}`);
       await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();
-      await expect(page.getByText('Chế độ xem',{exact:true})).toBeVisible();
+      const editable=section==='duyet-thuc-don'||(area==='giao-vien'&&['diem-danh','tinh-trang-an'].includes(section));
+      await expect(page.locator('.bang-ghi-chu>span')).toHaveText(!editable?'Chế độ xem':section==='duyet-thuc-don'?'Xét duyệt':'Cập nhật theo lớp');
+      if(!editable) await expect(page.locator('.bang-du-lieu .bang-nut-sua')).toHaveCount(0);
       const response=await page.request.get(`http://localhost:3001/api/bang-dieu-khien/${area}/${section}`);expect(response.status()).toBe(200);const data=await response.json();
       if(data.rows.length){await expect(page.locator('.bang-du-lieu tbody tr')).toHaveCount(data.rows.length);await expect(page.locator('.bang-du-lieu tbody tr').first()).toContainText(data.rows[0].values[0]);}
       else await expect(page.getByRole('heading',{name:'Chưa có dữ liệu phù hợp'})).toBeVisible();
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     }
-    for(const other of areas.filter(value=>value!==area)){await page.goto(`/bang-dieu-khien/${other}`);await expect(page).toHaveURL(/khong-co-quyen/);}
+    for(const other of areas.filter(value=>value!==area)){await page.goto(`/bang-dieu-khien/${other}`);await expect(page).toHaveURL(/khong-co-quyen/);await page.goto(`/bang-dieu-khien/${other}/${Object.keys(AREAS[other].sections)[0]}`);await expect(page).toHaveURL(/khong-co-quyen/);}
     await page.goto(`/bang-dieu-khien/${area}`);
     await page.screenshot({path:`artifacts/khong-gian-${area}.png`,fullPage:true});
     await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await expect(page).toHaveURL(/reason=logout/);
@@ -54,12 +73,14 @@ test('Bộ lọc tìm kiếm, trạng thái trống và lỗi bộ lọc không 
 test('Mobile dùng cùng bố cục, mở/đóng điều hướng và xem lớp được phân công',async({page})=>{
   await page.setViewportSize({width:390,height:844});await login(page,'giaovien');await expect(page).toHaveURL(/bang-dieu-khien\/giao-vien$/);
   await page.getByRole('button',{name:'Mở điều hướng',exact:true}).click();
-  const nav=page.getByRole('navigation',{name:'Điều hướng chức năng'});await expect(nav.getByRole('link',{name:'Lớp của tôi',exact:true})).toBeVisible();
-  await nav.getByRole('link',{name:'Lớp của tôi',exact:true}).click();await expect(page).toHaveURL(/lop-cua-toi$/);
+  const nav=page.getByRole('navigation',{name:'Điều hướng chức năng'});await expect(nav.getByRole('link',{name:'Lớp được phân công',exact:true})).toBeVisible();
+  await nav.getByRole('link',{name:'Lớp được phân công',exact:true}).click();await expect(page).toHaveURL(/lop-cua-toi$/);
   await expect(page.getByRole('button',{name:'Mở điều hướng'})).toHaveAttribute('aria-expanded','false');
-  await expect(page.getByRole('heading',{name:'Lớp của tôi',exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Lớp được phân công',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-  await page.screenshot({path:'artifacts/bang-dieu-khien-mobile.png',fullPage:true});
+  await expect(nav).toBeHidden();
+  await expect(page.locator('.bang-nguoi-dung strong')).toBeVisible();
+  await page.screenshot({path:'artifacts/bang-dieu-khien-mobile.png',fullPage:true,animations:'disabled',mask:[page.locator('tbody td:last-child')]});
   await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();await expect(page).toHaveURL(/reason=logout/);
 });
 

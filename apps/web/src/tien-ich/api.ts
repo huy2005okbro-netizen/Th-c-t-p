@@ -2,7 +2,8 @@ import { cookies } from 'next/headers';
 
 export const SESSION_COOKIE='nutrinest_session';
 export type BoLoc={page?:string;q?:string;childId?:string;classroomId?:string};
-export type BangDuLieu={title:string;columns:string[];rows:{id:string;values:string[]}[];total:number;page:number;pageSize:number;readOnly:true;note:string};
+export type ThaoTac={kind:'review'|'attendance'|'consumption';revision:number;current?:string;blocked?:string};
+export type BangDuLieu={title:string;columns:string[];rows:{id:string;values:string[];action?:ThaoTac}[];total:number;page:number;pageSize:number;readOnly:boolean;note:string};
 export type TongQuan={title:string;metrics:{label:string;value:number}[];modules:{slug:string;title:string}[];updatedAt:string};
 export class LoiApi extends Error {constructor(public readonly status:number){super('Chưa tải được dữ liệu. Vui lòng thử lại.');}}
 

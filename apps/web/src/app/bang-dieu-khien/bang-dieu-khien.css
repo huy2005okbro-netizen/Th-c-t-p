@@ -1,5 +1,5 @@
 .bang-khung{min-height:100dvh;background:#f7f9f4;color:#294235}
-.bang-thanh-ben{position:fixed;inset:0 auto 0 0;width:248px;background:#fffefa;border-right:1px solid #e5eadd;padding:30px 20px 22px;display:flex;flex-direction:column;z-index:40}
+.bang-thanh-ben{position:fixed;overflow-y:auto;inset:0 auto 0 0;width:248px;background:#fffefa;border-right:1px solid #e5eadd;padding:30px 20px 22px;display:flex;flex-direction:column;z-index:40}
 .bang-thuong-hieu{display:flex;align-items:center;gap:11px;font-size:25px;font-weight:650;letter-spacing:-1px;color:#285d48}
 .bang-thuong-hieu>span{display:grid;place-items:center;background:#285d48;color:#dfebc2;border-radius:13px 13px 13px 4px;width:44px;height:46px}
 .bang-thuong-hieu small{display:block;font-size:7px;letter-spacing:1.7px;font-weight:500;margin-top:4px;color:#87917d}
@@ -125,9 +125,12 @@
 .bang-thanh-tren{padding:14px 17px;min-height:72px;gap:8px}
 .bang-vi-tri{flex-direction:row;align-items:center;gap:10px}
 .bang-vi-tri strong{font-size:11px}
-.bang-nguoi-dung div{display:none}
+.bang-nguoi-dung div{max-width:30vw}
+.bang-nguoi-dung strong{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.bang-nguoi-dung small,.bang-nguoi-dung>span{display:none}
+.bang-vi-tri{min-width:0}
 .bang-phien{gap:6px}
-.bang-nguoi-dung>span{width:29px;height:29px}
+.bang-phien>button{padding:10px}
 .bang-noi-dung{padding:26px 17px 12px}
 .bang-tieu-de h1{font-size:25px}
 .bang-tieu-de>span{font-size:11px}
@@ -166,3 +169,16 @@
 
 .bang-huong-dan-cuon{display:none}
 @media(max-width:680px){.bang-huong-dan-cuon{display:block;font-size:10px;color:#788e68;padding:11px 15px;margin:0;background:#f6f8f0;border-bottom:1px solid #e9eee1}}
+.bang-nut-sua{background:#275e46;color:white;border:0;border-radius:8px;padding:10px 14px;font-weight:600;white-space:nowrap;cursor:pointer}
+.bang-nut-sua:hover{background:#184b35}
+.bang-hop-thoai{margin:auto;width:min(430px,92vw);max-height:88dvh;border:1px solid #dfe8d1;border-radius:18px;padding:24px;color:#254735;background:#fffefa;box-shadow:0 16px 70px #15352626}
+.bang-hop-thoai::backdrop{background:#15352666}
+.bang-hop-thoai form,.bang-hop-thoai label{display:grid;gap:14px;font-size:14px;white-space:normal;line-height:1.55}
+.bang-hop-thoai label{gap:6px;font-weight:600}
+.bang-hop-thoai h2{font-size:20px;font-weight:650}
+.bang-hop-thoai p,.bang-da-luu{background:#edf3e8;font-size:13px;line-height:1.7;padding:12px;border-radius:8px;color:#385740}
+.bang-hop-thoai [role=alert]{color:#873421;background:#fff0e5}
+.bang-hop-thoai select,.bang-hop-thoai textarea{min-width:0;width:100%;font-weight:400;padding:10px;border:1px solid #c6d4c1;border-radius:8px;background:white}
+.bang-hop-thoai form>div{display:flex;justify-content:flex-end;gap:14px}
+.bang-hop-thoai button{padding:10px 14px;cursor:pointer}
+.bang-hop-thoai button:disabled{opacity:.55;cursor:default}
