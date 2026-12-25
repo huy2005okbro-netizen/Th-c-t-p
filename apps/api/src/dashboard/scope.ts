@@ -13,8 +13,8 @@ export function requireSchool(account: Account) {
 }
 
 export function classes(area: Area, account: Account): Prisma.ClassroomWhereInput {
-  if (area === 'giao-vien') return { schoolId: requireSchool(account), teachers: { some: { teacherId: account.id, schoolId: requireSchool(account) } } };
-  if (area === 'phu-huynh') return { schoolId: requireSchool(account), enrollments: { some: { ...currentEnrollment(), child: children(area, account) } } };
+  if (area === 'giao-vien') return { isActive:true, schoolId: requireSchool(account), teachers: { some: { teacherId: account.id, schoolId: requireSchool(account) } } };
+  if (area === 'phu-huynh') return { isActive:true, schoolId: requireSchool(account), enrollments: { some: { ...currentEnrollment(), child: children(area, account) } } };
   return school(account);
 }
 
@@ -23,7 +23,7 @@ export function currentEnrollment(date = today()): Prisma.EnrollmentWhereInput {
 }
 
 export function children(area: Area, account: Account): Prisma.ChildWhereInput {
-  if (area === 'giao-vien') return { schoolId: requireSchool(account), enrollments: { some: { ...currentEnrollment(), classroom: classes(area, account) } } };
-  if (area === 'phu-huynh') return { schoolId: requireSchool(account), guardians: { some: { guardianId: account.id, schoolId: requireSchool(account), verifiedAt: { not: null }, guardian: { isActive: true, verifiedAt: { not: null } } } } };
+  if (area === 'giao-vien') return { isActive:true, schoolId: requireSchool(account), enrollments: { some: { ...currentEnrollment(), classroom: classes(area, account) } } };
+  if (area === 'phu-huynh') return { isActive:true, schoolId: requireSchool(account), guardians: { some: { guardianId: account.id, schoolId: requireSchool(account), verifiedAt: { not: null }, guardian: { isActive: true, verifiedAt: { not: null } } } } };
   return school(account);
 }

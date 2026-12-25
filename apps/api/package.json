@@ -23,7 +23,8 @@
     "test:concurrency": "tsx scripts/test-concurrency.ts",
     "test:auth": "tsx scripts/test-auth.ts",
     "test:dashboard": "tsx scripts/test-dashboard.ts",
-    "test:actions": "node scripts/test-actions.mjs"
+    "test:actions": "node scripts/test-actions.mjs",
+    "test:profiles": "node scripts/test-profiles.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.15",

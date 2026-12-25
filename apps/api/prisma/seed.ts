@@ -15,6 +15,14 @@ async function main() {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('Dữ liệu mẫu chỉ dành cho phát triển và kiểm thử; seed từ chối NODE_ENV=production.');
   }
+  // Không khôi phục phân công, liên kết hay dị ứng mẫu sau khi quản trị viên sửa hồ sơ.
+  const managed = await prisma.auditLog.findFirst({ where: {
+    school: { code: 'NN-DEMO' }, entityType: { in: ['lop-hoc','tre-em','phu-huynh','lien-ket','di-ung'] },
+  }, select: { id: true } });
+  if (managed) {
+    console.log('Trường mẫu đã có thay đổi hồ sơ. Bỏ qua seed để giữ nguyên dữ liệu và quyền hiện tại.');
+    return;
+  }
   let password = process.env.SEED_DEMO_PASSWORD;
   if (!password) {
     password = randomBytes(24).toString('base64url');

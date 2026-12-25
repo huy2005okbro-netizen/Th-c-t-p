@@ -14,6 +14,8 @@ export type RowAction = { kind: 'review' | 'attendance' | 'consumption'; revisio
 export type TableData = { title: string; columns: string[]; rows: { id: string; values: string[]; action?: RowAction }[]; total: number; page: number; pageSize: number; readOnly: boolean; note: string };
 
 const labels: Record<string, string> = {
+  'lop-hoc':'Lớp học','tre-em':'Hồ sơ trẻ','phu-huynh':'Phụ huynh','lien-ket':'Liên kết phụ huynh–trẻ','di-ung':'Dị ứng',
+  DEACTIVATE:'Ngừng hoạt động', RESTORE:'Khôi phục', INACTIVE:'Ngừng áp dụng',
   NURSERY: 'Nhà trẻ', KINDERGARTEN_3_4: 'Mẫu giáo 3–4 tuổi', KINDERGARTEN_4_5: 'Mẫu giáo 4–5 tuổi', KINDERGARTEN_5_6: 'Mẫu giáo 5–6 tuổi',
   MALE: 'Nam', FEMALE: 'Nữ', OTHER: 'Khác', DRAFT: 'Bản nháp', PENDING_APPROVAL: 'Chờ duyệt', APPROVED: 'Đã duyệt', PUBLISHED: 'Đã công bố', ARCHIVED: 'Đã lưu trữ', NEEDS_CHANGES: 'Cần chỉnh sửa',
   BREAKFAST: 'Bữa sáng', LUNCH: 'Bữa trưa', AFTERNOON_SNACK: 'Bữa phụ chiều', DINNER: 'Bữa tối', PRESENT: 'Có mặt', ABSENT: 'Vắng', EXCUSED: 'Nghỉ có phép', NOT_MARKED: 'Chưa điểm danh',

@@ -111,7 +111,7 @@ export class DashboardService {
       const where: Prisma.ClassroomWhereInput = { AND: [classroom, { name: search }] };
       if (area==='giao-vien') return this.page(title,['Mã lớp','Tên lớp','Nhóm tuổi','Trẻ đang học'],query,
         ()=>this.db.classroom.count({where}), (skip,take)=>this.db.classroom.findMany({where,skip,take,orderBy:{name:'asc'},
-          select:{id:true,code:true,name:true,ageGroup:true,enrollments:{where:currentEnrollment(),orderBy:{child:{fullName:'asc'}},select:{child:{select:{fullName:true}}}}}}),
+          select:{id:true,code:true,name:true,ageGroup:true,enrollments:{where:{...currentEnrollment(),child:{isActive:true}},orderBy:{child:{fullName:'asc'}},select:{child:{select:{fullName:true}}}}}}),
         row=>[row.code,row.name,label(row.ageGroup),row.enrollments.map(e=>e.child.fullName).join(', ')||'Chưa có trẻ'],
         'Chỉ hiển thị lớp được phân công và trẻ đang học. Quản trị viên phụ trách thông tin hồ sơ.');
       return this.page(title,['Mã lớp','Tên lớp','Nhóm tuổi','Sức chứa','Trạng thái'],query,()=>this.db.classroom.count({where}),
