@@ -3,10 +3,9 @@ import type { Account } from '../auth/auth.types';
 import { AuthError } from '../auth/auth.error';
 import { PrismaService } from '../database/prisma.service';
 import { Prisma } from '../generated/prisma/client';
-import { AREAS, type Area, type BrowseQuery, type TableData, day, label, text } from './dashboard.config';
+import { AREAS, type Area, type BrowseQuery, type TableData, type RowAction, day, label, text } from './dashboard.config';
 
-const missing = () => new AuthError(404, 'NOT_FOUND', 'Không tìm thấy dữ liệu trong phạm vi được phép.');
-const today = () => new Date(`${new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' })}T00:00:00.000Z`);
+import { children, classes, currentEnrollment, missing, requireSchool, school as schoolScope, today } from './scope';
 const nameSearch = (q: string) => q ? { contains: q, mode: 'insensitive' as const } : undefined;
 const readNote = 'Đang xem dữ liệu đã lưu. Các thao tác tạo, sửa, xác nhận hoặc duyệt chưa được triển khai trên màn hình này.';
 
@@ -18,7 +17,7 @@ export class DashboardService {
     if (!Object.hasOwn(AREAS, area)) throw missing();
     const value = area as Area;
     if (!account.roles.some((role) => role.code === AREAS[value].role)) throw new AuthError(403, 'FORBIDDEN', 'Bạn không có quyền truy cập không gian này.');
-    if (value !== 'quan-tri' && !account.schoolId) throw new AuthError(403, 'SCHOOL_REQUIRED', 'Tài khoản chưa được liên kết với trường.');
+    if (value !== 'quan-tri') requireSchool(account);
     return value;
   }
 
@@ -36,50 +35,31 @@ export class DashboardService {
     return { page, q: String(raw.q ?? '').trim(), childId: raw.childId as string | undefined, classroomId: raw.classroomId as string | undefined };
   }
 
-  private school(account: Account) { return account.schoolId ? { schoolId: account.schoolId } : {}; }
-
-  private classes(area: Area, account: Account): Prisma.ClassroomWhereInput {
-    if (area === 'giao-vien') return { schoolId: account.schoolId!, teachers: { some: { teacherId: account.id, schoolId: account.schoolId! } } };
-    if (area === 'phu-huynh') return { schoolId: account.schoolId!, enrollments: { some: { ...this.currentEnrollment(), child: this.children(area, account) } } };
-    return this.school(account);
-  }
-
-  private currentEnrollment(): Prisma.EnrollmentWhereInput {
-    const date = today();
-    return { startsOn: { lte: date }, OR: [{ endsOn: null }, { endsOn: { gte: date } }] };
-  }
-
-  private children(area: Area, account: Account): Prisma.ChildWhereInput {
-    if (area === 'giao-vien') return { schoolId: account.schoolId!, enrollments: { some: { ...this.currentEnrollment(), classroom: this.classes(area, account) } } };
-    if (area === 'phu-huynh') return { schoolId: account.schoolId!, guardians: { some: { guardianId: account.id, schoolId: account.schoolId!, verifiedAt: { not: null }, guardian: { isActive: true, verifiedAt: { not: null } } } } };
-    return this.school(account);
-  }
-
   private async validateScope(area: Area, account: Account, query: BrowseQuery) {
-    if (query.childId && !await this.db.child.findFirst({ where: { AND: [this.children(area, account), { id: query.childId }] }, select: { id: true } })) throw missing();
-    if (query.classroomId && !await this.db.classroom.findFirst({ where: { AND: [this.classes(area, account), { id: query.classroomId }] }, select: { id: true } })) throw missing();
+    if (query.childId && !await this.db.child.findFirst({ where: { AND: [children(area, account), { id: query.childId }] }, select: { id: true } })) throw missing();
+    if (query.classroomId && !await this.db.classroom.findFirst({ where: { AND: [classes(area, account), { id: query.classroomId }] }, select: { id: true } })) throw missing();
   }
 
-  private async page<T extends { id: string }>(title: string, columns: string[], query: BrowseQuery, count: () => Promise<number>, find: (skip: number, take: number) => Promise<T[]>, values: (row: T) => string[], note = readNote): Promise<TableData> {
+  private async page<T extends { id: string }>(title: string, columns: string[], query: BrowseQuery, count: () => Promise<number>, find: (skip: number, take: number) => Promise<T[]>, values: (row: T) => string[], note = readNote, action?: (row: T) => RowAction): Promise<TableData> {
     const pageSize = 20;
     const [total, rows] = await Promise.all([count(), find((query.page - 1) * pageSize, pageSize)]);
-    return { title, columns, rows: rows.map((row) => ({ id: row.id, values: values(row) })), total, page: query.page, pageSize, readOnly: true, note };
+    return { title, columns, rows: rows.map((row) => ({ id: row.id, values: values(row), action: action?.(row) })), total, page: query.page, pageSize, readOnly: !action, note };
   }
 
   async overview(requested: string, account: Account) {
     const area = this.authorize(requested, account);
-    const school = this.school(account);
+    const school = schoolScope(account);
     const config = AREAS[area];
     let metrics: { label: string; value: number }[];
     if (area === 'quan-tri') metrics = await Promise.all([
       this.db.user.count({ where: school }).then(value => ({ label: 'Tài khoản', value })), this.db.classroom.count({ where: school }).then(value => ({ label: 'Lớp học', value })), this.db.child.count({ where: school }).then(value => ({ label: 'Hồ sơ trẻ', value })),
     ]);
     else if (area === 'giao-vien') metrics = await Promise.all([
-      this.db.classroom.count({ where: this.classes(area, account) }).then(value => ({ label: 'Lớp được phân công', value })), this.db.child.count({ where: this.children(area, account) }).then(value => ({ label: 'Trẻ thuộc lớp phụ trách', value })),
-      this.db.mealAttendance.count({ where: { ...school, classroom: this.classes(area, account) } }).then(value => ({ label: 'Lượt điểm danh đã lưu', value })),
+      this.db.classroom.count({ where: classes(area, account) }).then(value => ({ label: 'Lớp được phân công', value })), this.db.child.count({ where: children(area, account) }).then(value => ({ label: 'Trẻ thuộc lớp phụ trách', value })),
+      this.db.mealAttendance.count({ where: { ...school, child: children(area, account), classroom: classes(area, account) } }).then(value => ({ label: 'Lượt điểm danh đã lưu', value })),
     ]);
     else if (area === 'phu-huynh') metrics = await Promise.all([
-      this.db.child.count({ where: this.children(area, account) }).then(value => ({ label: 'Trẻ đã liên kết và xác minh', value })), this.db.absenceRequest.count({ where: { ...school, guardianId: account.id, guardianChild: { child: this.children(area, account) } } }).then(value => ({ label: 'Yêu cầu nghỉ đã gửi', value })),
+      this.db.child.count({ where: children(area, account) }).then(value => ({ label: 'Trẻ đã liên kết và xác minh', value })), this.db.absenceRequest.count({ where: { ...school, guardianId: account.id, guardianChild: { child: children(area, account) } } }).then(value => ({ label: 'Yêu cầu nghỉ đã gửi', value })),
       this.db.notificationRecipient.count({ where: { ...school, userId: account.id } }).then(value => ({ label: 'Thông báo dành cho bạn', value })),
     ]);
     else if (area === 'dinh-duong') metrics = await Promise.all([
@@ -91,7 +71,7 @@ export class DashboardService {
     else metrics = await Promise.all([
       this.db.kitchenProduction.count({ where: school }).then(value => ({ label: 'Kế hoạch chuẩn bị bữa ăn', value })), this.db.stockReceiptItem.count({ where: { ...school, receipt: { status: 'CONFIRMED' } } }).then(value => ({ label: 'Lô đã nhập kho', value })), this.db.foodSample.count({ where: { ...school, status: 'STORED' } }).then(value => ({ label: 'Mẫu đang lưu', value })),
     ]);
-    return { title: config.name, metrics, modules: Object.entries(config.sections).map(([slug, title]) => ({ slug, title })), readOnly: true, updatedAt: new Date().toISOString() };
+    return { title: config.name, metrics, modules: Object.entries(config.sections).map(([slug, title]) => ({ slug, title })), readOnly: !['giao-vien','ban-giam-hieu'].includes(area), updatedAt: new Date().toISOString() };
   }
 
   async browse(requested: string, section: string, raw: Record<string, unknown>, account: Account): Promise<TableData> {
@@ -101,10 +81,10 @@ export class DashboardService {
     const query = this.query(raw, area, section);
     await this.validateScope(area, account, query);
     const title = sections[section];
-    const school = this.school(account);
+    const school = schoolScope(account);
     const search = nameSearch(query.q);
-    const child: Prisma.ChildWhereInput = { AND: [this.children(area, account), { id: query.childId, fullName: search }, ...(query.classroomId ? [{ enrollments: { some: { ...this.currentEnrollment(), classroomId: query.classroomId } } }] : [])] };
-    const classroom: Prisma.ClassroomWhereInput = { AND: [this.classes(area, account), { id: query.classroomId }] };
+    const child: Prisma.ChildWhereInput = { AND: [children(area, account), { id: query.childId, fullName: search }, ...(query.classroomId ? [{ enrollments: { some: { ...currentEnrollment(), classroomId: query.classroomId } } }] : [])] };
+    const classroom: Prisma.ClassroomWhereInput = { AND: [classes(area, account), { id: query.classroomId }] };
 
     if (section === 'tai-khoan') {
       const where: Prisma.UserWhereInput = { ...school, ...(query.q ? { OR: [{ fullName: search }, { email: search }, { username: search }] } : {}) };
@@ -112,15 +92,35 @@ export class DashboardService {
         (skip,take) => this.db.user.findMany({ where, skip,take, orderBy: { email: 'asc' }, select: { id:true,fullName:true,email:true,username:true,isActive:true,deactivatedAt:true,roles:{select:{role:{select:{name:true}}}} } }),
         row => [row.fullName,row.email,text(row.username),row.roles.map(item=>item.role.name).join(', '),row.isActive&&!row.deactivatedAt?'Hoạt động':'Đã khóa']);
     }
+    if (section === 'lien-ket-phu-huynh-tre') {
+      const where: Prisma.GuardianChildWhereInput = { ...school, ...(query.q ? {
+        OR: [{ guardian: { fullName: search } }, { child: { fullName: search } }, { child: { code: search } }],
+      } : {}) };
+      return this.page(title, ['Phụ huynh', 'Mã trẻ', 'Họ tên trẻ', 'Quan hệ', 'Xác minh liên kết'], query,
+        () => this.db.guardianChild.count({ where }),
+        async (skip, take) => (await this.db.guardianChild.findMany({
+          where, skip, take, orderBy: [{ childId: 'asc' }, { guardianId: 'asc' }],
+          select: { guardianId: true, childId: true, relationship: true, verifiedAt: true,
+            guardian: { select: { fullName: true } }, child: { select: { code: true, fullName: true } } },
+        })).map(row => ({ ...row, id: row.guardianId + '/' + row.childId })),
+        row => [row.guardian.fullName, row.child.code, row.child.fullName, row.relationship,
+          row.verifiedAt ? day(row.verifiedAt) : 'Chưa xác minh'],
+        'Tra cứu liên kết theo tên phụ huynh, tên hoặc mã trẻ. Liên kết chưa xác minh không cấp quyền xem trẻ.');
+    }
     if (section === 'lop-hoc' || section === 'lop-cua-toi') {
       const where: Prisma.ClassroomWhereInput = { AND: [classroom, { name: search }] };
+      if (area==='giao-vien') return this.page(title,['Mã lớp','Tên lớp','Nhóm tuổi','Trẻ đang học'],query,
+        ()=>this.db.classroom.count({where}), (skip,take)=>this.db.classroom.findMany({where,skip,take,orderBy:{name:'asc'},
+          select:{id:true,code:true,name:true,ageGroup:true,enrollments:{where:currentEnrollment(),orderBy:{child:{fullName:'asc'}},select:{child:{select:{fullName:true}}}}}}),
+        row=>[row.code,row.name,label(row.ageGroup),row.enrollments.map(e=>e.child.fullName).join(', ')||'Chưa có trẻ'],
+        'Chỉ hiển thị lớp được phân công và trẻ đang học. Quản trị viên phụ trách thông tin hồ sơ.');
       return this.page(title,['Mã lớp','Tên lớp','Nhóm tuổi','Sức chứa','Trạng thái'],query,()=>this.db.classroom.count({where}),
         (skip,take)=>this.db.classroom.findMany({where,skip,take,orderBy:{name:'asc'},select:{id:true,code:true,name:true,ageGroup:true,capacity:true,isActive:true}}),
-        row=>[row.code,row.name,label(row.ageGroup),String(row.capacity),row.isActive?'Hoạt động':'Ngừng hoạt động'], area==='giao-vien'?'Chỉ hiển thị lớp đã được phân công cho tài khoản giáo viên. Chưa có thao tác sửa lớp.':readNote);
+        row=>[row.code,row.name,label(row.ageGroup),String(row.capacity),row.isActive?'Hoạt động':'Ngừng hoạt động'], readNote);
     }
     if (section === 'tre-em' || section === 'con-cua-toi') {
       return this.page(title,['Mã trẻ','Họ và tên','Ngày sinh','Giới tính','Lớp đang học'],query,()=>this.db.child.count({where:child}),
-        (skip,take)=>this.db.child.findMany({where:child,skip,take,orderBy:{fullName:'asc'},select:{id:true,code:true,fullName:true,dateOfBirth:true,gender:true,enrollments:{where:this.currentEnrollment(),select:{classroom:{select:{name:true}}}}}}),
+        (skip,take)=>this.db.child.findMany({where:child,skip,take,orderBy:{fullName:'asc'},select:{id:true,code:true,fullName:true,dateOfBirth:true,gender:true,enrollments:{where:currentEnrollment(),select:{classroom:{select:{name:true}}}}}}),
         row=>[row.code,row.fullName,day(row.dateOfBirth),label(row.gender),row.enrollments.map(item=>item.classroom.name).join(', ')||'Chưa có lớp hiện tại'],area==='phu-huynh'?'Chỉ hiển thị trẻ có liên kết người giám hộ đã xác minh. Không trả ghi chú y tế hoặc hồ sơ của trẻ khác.':readNote);
     }
     if (section === 'nhat-ky') {
@@ -137,18 +137,46 @@ export class DashboardService {
     }
     if (section === 'mon-an') {
       const where: Prisma.DishVersionWhereInput = { ...school, name: search };
-      return this.page(title,['Món ăn','Phiên bản','Khối lượng thành phẩm (g)','Trạng thái'],query,()=>this.db.dishVersion.count({where}),
-        (skip,take)=>this.db.dishVersion.findMany({where,skip,take,orderBy:[{name:'asc'},{versionNo:'desc'}],select:{id:true,name:true,versionNo:true,yieldGrams:true,status:true}}),
-        row=>[row.name,String(row.versionNo),text(row.yieldGrams),label(row.status)]);
+      return this.page(title,['Món ăn','Phiên bản','Khối lượng thành phẩm (g)','Trạng thái','Công thức (phần ăn được)'],query,()=>this.db.dishVersion.count({where}),
+        (skip,take)=>this.db.dishVersion.findMany({where,skip,take,orderBy:[{name:'asc'},{versionNo:'desc'}],select:{id:true,name:true,versionNo:true,yieldGrams:true,status:true,dishVersionIngredient_dishVersion_links:{select:{edibleGrams:true,ingredientVersion:{select:{name:true}}}}}}),
+        row=>[row.name,String(row.versionNo),text(row.yieldGrams),label(row.status),row.dishVersionIngredient_dishVersion_links.map(i=>i.ingredientVersion.name+' ('+(i.edibleGrams?i.edibleGrams+' g':'chưa có định lượng')+')').join(', ')||'Chưa có công thức']);
     }
-    if (section === 'thuc-don' || section === 'duyet-thuc-don' || section === 'canh-bao') {
-      const where: Prisma.MenuVersionWhereInput = { ...school, ...(section==='duyet-thuc-don'?{status:'PENDING_APPROVAL' as const}:{}), ...(section==='canh-bao'?{OR:[{needsReview:true},{status:'NEEDS_CHANGES' as const}]}:{}),
-        menu: { ...(query.q?{notes:search}:{}), ...(area==='phu-huynh'?{classrooms:{some:{classroom:this.classes(area,account)}}}:{}) },
-        ...(area==='phu-huynh'?{status:'PUBLISHED' as const,publishedAt:{not:null},needsReview:false}:{}) };
-      return this.page(title,['Ngày phục vụ','Nhóm tuổi','Phiên bản','Trạng thái','Cần rà soát'],query,()=>this.db.menuVersion.count({where}),
-        (skip,take)=>this.db.menuVersion.findMany({where,skip,take,orderBy:[{menu:{serviceDate:'desc'}},{versionNo:'desc'},{id:'asc'}],select:{id:true,versionNo:true,status:true,needsReview:true,menu:{select:{serviceDate:true,ageGroup:true}}}}),
-        row=>[day(row.menu.serviceDate),label(row.menu.ageGroup),String(row.versionNo),label(row.status),row.needsReview?'Có':'Không'],
-        area==='phu-huynh'?'Chỉ hiển thị phiên bản đã công bố, không cần rà soát và gắn với lớp của trẻ đã liên kết. Chưa có dữ liệu được công bố thì danh sách để trống.':section==='duyet-thuc-don'?'Danh sách phiên bản chờ duyệt. Thao tác duyệt hoặc trả lại chưa được triển khai.':section==='canh-bao'?'Các phiên bản cần rà soát hoặc chỉnh sửa; đây không phải kết luận an toàn dinh dưỡng.':readNote);
+    if (['thuc-don','duyet-thuc-don','canh-bao','thuc-don-da-duyet'].includes(section)) {
+      const parent = area === 'phu-huynh';
+      const kitchen = area === 'nha-bep';
+      const review = section === 'duyet-thuc-don';
+      const internal = !parent && !kitchen;
+      const where: Prisma.MenuVersionWhereInput = {
+        ...school,
+        ...(review ? { status: 'PENDING_APPROVAL' as const } : {}),
+        ...(section === 'canh-bao' ? { OR: [{ needsReview: true }, { status: 'NEEDS_CHANGES' as const }] } : {}),
+        ...(parent ? { status: 'PUBLISHED' as const, publishedAt: { not: null }, needsReview: false,
+          menu: { classrooms: { some: { classroom: classes(area,account) } } } } : {}),
+        ...(kitchen ? { status: { in: ['APPROVED','PUBLISHED'] }, needsReview: false, approvedAt: { not: null }, approvedById: { not: null } } : {}),
+        ...(query.q ? { menuVersionMeal_menuVersion_links: { some: {
+          menuVersionDish_meal_links: { some: { dishVersion: { name: search } } },
+        } } } : {}),
+      };
+      const note = parent ? 'Chỉ xem bản đã công bố cho lớp của trẻ có liên kết đã xác minh.'
+        : kitchen ? 'Chỉ xem bản đã duyệt hoặc đã công bố, không còn yêu cầu rà soát.'
+        : review ? 'Kiểm tra món và cảnh báo trước khi duyệt. Trả lại cần lý do. Duyệt xong vẫn cần công bố riêng.'
+        : section === 'canh-bao' ? 'Các phiên bản cần rà soát hoặc chỉnh sửa.' : readNote;
+      return this.page(title, ['Ngày phục vụ','Nhóm tuổi','Phiên bản','Trạng thái','Cần rà soát','Bữa ăn và món',
+        ...(internal ? ['Suất riêng chờ xử lý','Lý do trả lại'] : [])], query,
+        () => this.db.menuVersion.count({ where }),
+        (skip,take) => this.db.menuVersion.findMany({ where,skip,take,
+          orderBy:[{menu:{serviceDate:'desc'}},{versionNo:'desc'},{id:'asc'}],
+          select: { id:true, versionNo:true, revision:true, status:true, needsReview:true, returnReason:true, createdById:true,
+            menu:{select:{serviceDate:true,ageGroup:true}},
+            menuVersionMeal_menuVersion_links:{orderBy:{mealType:'asc'},select:{mealType:true,
+              _count:{select:{specialMealAssignment_meal_links:{where:{status:'PENDING'}}}},
+              menuVersionDish_meal_links:{select:{dishVersion:{select:{name:true}}}} }} },
+        }),
+        row => [day(row.menu.serviceDate),label(row.menu.ageGroup),String(row.versionNo),label(row.status),row.needsReview?'Có':'Không',
+          row.menuVersionMeal_menuVersion_links.map(m=>label(m.mealType)+': '+m.menuVersionDish_meal_links.map(d=>d.dishVersion.name).join(', ')).join(' · ')||'Chưa có món',
+          ...(internal ? [String(row.menuVersionMeal_menuVersion_links.reduce((n,m)=>n+m._count.specialMealAssignment_meal_links,0)),row.returnReason||'—'] : [])],
+        note+' Tìm kiếm theo tên món.', review ? row=>({kind:'review',revision:row.revision,
+          blocked:row.createdById===account.id?'Người lập không tự duyệt.':row.needsReview||row.menuVersionMeal_menuVersion_links.some(m=>m._count.specialMealAssignment_meal_links)?'Còn cảnh báo cần xử lý.':undefined}) : undefined);
     }
     if (section === 'bao-cao') {
       const groups = await this.db.menuVersion.groupBy({by:['status'],where:school,_count:{_all:true},orderBy:{status:'asc'}});
@@ -186,8 +214,9 @@ export class DashboardService {
     if (section === 'diem-danh') {
       const where: Prisma.MealAttendanceWhereInput = { ...school,child,classroom };
       return this.page(title,['Ngày','Trẻ','Lớp','Bữa ăn','Điểm danh'],query,()=>this.db.mealAttendance.count({where}),
-        (skip,take)=>this.db.mealAttendance.findMany({where,skip,take,orderBy:[{serviceDate:'desc'},{id:'asc'}],select:{id:true,serviceDate:true,mealType:true,status:true,child:{select:{fullName:true}},classroom:{select:{name:true}}}}),
-        row=>[day(row.serviceDate),row.child.fullName,row.classroom.name,label(row.mealType),label(row.status)],'Chỉ xem điểm danh theo từng bữa thuộc lớp được phân công. Chưa có thao tác ghi hoặc sửa điểm danh.');
+        (skip,take)=>this.db.mealAttendance.findMany({where,skip,take,orderBy:[{serviceDate:'desc'},{id:'asc'}],select:{id:true,revision:true,serviceDate:true,mealType:true,status:true,_count:{select:{mealConsumption_attendance_links:true}},child:{select:{fullName:true}},classroom:{select:{name:true}}}}),
+        row=>[day(row.serviceDate),row.child.fullName,row.classroom.name,label(row.mealType),label(row.status)],'Sửa điểm danh đã lưu trong lớp phụ trách trước khi chốt suất và ghi tình trạng ăn.',
+        row=>({kind:'attendance',revision:row.revision,current:row.status,blocked:row._count.mealConsumption_attendance_links?'Đã có tình trạng ăn.':undefined}));
     }
     if (section === 'bao-nghi') {
       const where: Prisma.AbsenceRequestWhereInput = { ...school,guardianChild:{child},...(area==='phu-huynh'?{guardianId:account.id}:{}) };
@@ -205,8 +234,9 @@ export class DashboardService {
     if (section === 'tinh-trang-an') {
       const where: Prisma.MealConsumptionWhereInput = { ...school,child,attendance:{classroom},...(area==='phu-huynh'?{sharedWithParent:true}:{}) };
       return this.page(title,['Ngày','Trẻ','Bữa ăn','Tình trạng ăn','Đã chia sẻ với phụ huynh'],query,()=>this.db.mealConsumption.count({where}),
-        (skip,take)=>this.db.mealConsumption.findMany({where,skip,take,orderBy:[{createdAt:'desc'},{id:'asc'}],select:{id:true,status:true,sharedWithParent:true,child:{select:{fullName:true}},attendance:{select:{serviceDate:true,mealType:true}}}}),
-        row=>[day(row.attendance.serviceDate),row.child.fullName,label(row.attendance.mealType),label(row.status),row.sharedWithParent?'Có':'Không'],area==='phu-huynh'?'Chỉ hiển thị tình trạng ăn đã được chia sẻ của trẻ có liên kết xác minh.':'Chỉ xem dữ liệu trong lớp được phân công. Chưa có thao tác ghi tình trạng ăn.');
+        (skip,take)=>this.db.mealConsumption.findMany({where,skip,take,orderBy:[{createdAt:'desc'},{id:'asc'}],select:{id:true,revision:true,status:true,sharedWithParent:true,child:{select:{fullName:true}},attendance:{select:{serviceDate:true,mealType:true,status:true}}}}),
+        row=>[day(row.attendance.serviceDate),row.child.fullName,label(row.attendance.mealType),label(row.status),row.sharedWithParent?'Có':'Không'],area==='phu-huynh'?'Chỉ hiển thị tình trạng ăn đã được chia sẻ của trẻ có liên kết xác minh.':'Sửa mức ăn đã lưu của trẻ có mặt trong lớp phụ trách. Giữ nguyên chế độ chia sẻ với phụ huynh.',
+        area==='giao-vien'?row=>({kind:'consumption',revision:row.revision,current:row.status,blocked:row.attendance.status!=='PRESENT'?'Trẻ chưa được ghi có mặt.':undefined}):undefined);
     }
     if (section === 'thong-bao') {
       const where: Prisma.NotificationRecipientWhereInput = { ...school,userId:account.id,notification:{title:search} };

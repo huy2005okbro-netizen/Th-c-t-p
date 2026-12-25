@@ -24,7 +24,8 @@
     "test:concurrency": "npm run test:concurrency -w @nutrinest/api",
     "check:secrets": "node scripts/check-secrets.mjs",
     "test:auth": "npm run test:auth -w @nutrinest/api",
-    "test:dashboard": "npm run test:dashboard -w @nutrinest/api"
+    "test:dashboard": "npm run test:dashboard -w @nutrinest/api",
+    "test:actions": "npm run test:actions -w @nutrinest/api"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

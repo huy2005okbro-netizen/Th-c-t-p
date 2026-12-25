@@ -24,20 +24,33 @@ async function main() {
   const areas=Object.keys(AREAS) as (keyof typeof AREAS)[];
   await check('Sáu vai trò đăng nhập bằng dữ liệu mẫu hiện có',async()=>{for(let i=0;i<areas.length;i++)cookies.set(areas[i],await login(names[i]));});
   await check('Chưa đăng nhập bị chặn ở cả tổng quan và danh mục',async()=>{assert.equal((await get('giao-vien')).status,401);assert.equal((await get('quan-tri/tre-em')).status,401);});
-  await check('Đủ sáu tổng quan và 27 danh mục trả dữ liệu thực, có phân trang và không cache',async()=>{
+  await check('Đủ sáu tổng quan và 29 danh mục trả dữ liệu thực, có phân trang và không cache',async()=>{
     let sections=0;
     for(const area of areas){
       const home=await get(area,cookies.get(area));assert.equal(home.status,200);const overview=await home.json();assert.ok(overview.metrics.every((item:{value:number})=>Number.isInteger(item.value)&&item.value>=0));
       assert.deepEqual(overview.modules.map((item:{slug:string})=>item.slug),Object.keys(AREAS[area].sections));
       for(const section of Object.keys(AREAS[area].sections)){
         const response=await get(`${area}/${section}`,cookies.get(area));assert.equal(response.status,200,`${area}/${section}`);assert.equal(response.headers.get('cache-control'),'no-store');
-        const data=await response.json();assert.equal(data.readOnly,true);assert.ok(Array.isArray(data.rows));assert.ok(data.rows.every((row:{values:string[]})=>row.values.length===data.columns.length));
+        const data=await response.json();
+        const editable=section==='duyet-thuc-don'||(area==='giao-vien'&&['diem-danh','tinh-trang-an'].includes(section));
+        assert.equal(data.readOnly,!editable);assert.ok(Array.isArray(data.rows));
+        assert.ok(data.rows.every((row:{values:string[];action?:unknown})=>row.values.length===data.columns.length&&Boolean(row.action)===editable));
+        if(section==='thuc-don-da-duyet'){
+          const user=await db.user.findUniqueOrThrow({where:{username:'nhanvienbep'}});
+          assert.equal(data.total,await db.menuVersion.count({where:{schoolId:user.schoolId!,status:{in:['APPROVED','PUBLISHED']},needsReview:false,approvedAt:{not:null},approvedById:{not:null}}}));
+          assert.ok(data.rows.every((row:{values:string[]})=>['Đã duyệt','Đã công bố'].includes(row.values[3])&&row.values[4]==='Không'));
+        }
         assert.ok(!/passwordHash|tokenHash|medicalNotes|sessionId/.test(JSON.stringify(data)));sections++;
       }
     }
-    assert.equal(sections,27);
+    assert.equal(sections,29);
   });
   await check('30 cặp truy cập chéo vai trò đều bị từ chối tại Backend',async()=>{for(const source of areas)for(const target of areas)if(source!==target)assert.equal((await get(target,cookies.get(source))).status,403);});
+  await check('145 lần gọi trực tiếp danh mục ngoài quyền đều trả 403',async()=>{
+    for(const source of areas)for(const target of areas)if(source!==target){
+      for(const section of Object.keys(AREAS[target].sections))assert.equal((await get(`${target}/${section}`,cookies.get(source))).status,403);
+    }
+  });
   const teacher=await db.user.findUniqueOrThrow({where:{email:'giaovien@nutrinest.test'}});
   const parent=await db.user.findUniqueOrThrow({where:{email:'phuhuynh@nutrinest.test'}});
   const assigned=await db.classroomTeacher.findFirstOrThrow({where:{teacherId:teacher.id}});
