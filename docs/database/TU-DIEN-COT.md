@@ -127,6 +127,23 @@ Tệp được tạo bằng `npm run db:erd` từ `apps/api/prisma/schema.prisma
 | `code` | String / VarChar(30) | Không | UK |
 | `name` | String / VarChar(100) | Không | — |
 
+## allergy_revisions (AllergyRevision)
+
+| Cột PostgreSQL | Kiểu Prisma | Cho phép NULL | Khóa |
+| --- | --- | --- | --- |
+| `id` | String / Uuid | Không | PK |
+| `child_id` | String / Uuid | Không | FK |
+| `allergen_id` | String / Uuid | Không | FK |
+| `actor_id` | String / Uuid | Không | FK |
+| `recorded_at` | DateTime / Timestamptz(3) | Không | — |
+| `action` | String / VarChar(10) | Không | — |
+| `severity` | AllergySeverity | Không | — |
+| `notes` | String? / Text | Có | — |
+| `source` | String? / VarChar(500) | Có | — |
+| `confirmed_at` | DateTime? / Timestamptz(3) | Có | — |
+| `confirmed_by_id` | String? / Uuid | Có | — |
+| `reason` | String? / VarChar(500) | Có | — |
+
 ## child_allergens (ChildAllergen)
 
 | Cột PostgreSQL | Kiểu Prisma | Cho phép NULL | Khóa |

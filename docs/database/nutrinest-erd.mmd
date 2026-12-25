@@ -56,6 +56,12 @@ erDiagram
     String code UK
     String name
   }
+  allergy_revisions {
+    String id PK
+    String child_id FK
+    String allergen_id FK
+    String actor_id FK
+  }
   child_allergens {
     String child_id PK,FK
     String allergen_id PK,FK
@@ -471,6 +477,9 @@ erDiagram
   users ||--o{ guardian_children : "guardian"
   children ||--o{ guardian_children : "child"
   users |o--o{ guardian_children : "verifiedBy"
+  children ||--o{ allergy_revisions : "child"
+  allergens ||--o{ allergy_revisions : "allergen"
+  users ||--o{ allergy_revisions : "actor"
   children ||--o{ child_allergens : "child"
   allergens ||--o{ child_allergens : "allergen"
   users |o--o{ child_allergens : "confirmedBy"

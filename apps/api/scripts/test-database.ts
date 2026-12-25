@@ -65,7 +65,8 @@ async function main() {
     const data = await counts();
     assert.ok(expectedTables.length >= 68);
     assert.deepEqual(Object.keys(data).sort(), expectedTables);
-    assert.ok(Object.values(data).every((value) => value > 0));
+    // Bảng lưu hồ sơ cũ chỉ phát sinh khi có người chỉnh sửa hoặc gỡ dị ứng.
+    assert.ok(Object.entries(data).every(([name,value]) => name==='allergy_revisions' ? value>=0 : value>0));
     console.log(`Tổng số bản ghi nghiệp vụ: ${Object.values(data).reduce((sum, count) => sum + count, 0)}`);
     console.log(`Số bản ghi: ${JSON.stringify(data)}`);
   });
@@ -136,6 +137,13 @@ async function main() {
   await rollbackCheck('Không sửa trực tiếp dòng xuất đã xác nhận', () => expectDatabaseError(() => client.query('UPDATE stock_issue_items SET quantity_grams=999999 WHERE id=$1', [issueItem.id]), '23514'));
   await rollbackCheck('Không sửa trực tiếp lô nhập đã xác nhận', () => expectDatabaseError(() => client.query('UPDATE stock_receipt_items SET quantity_grams=1 WHERE id=$1', [receiptItem.id]), '23514'));
   await rollbackCheck('RESTRICT bảo vệ trẻ đã có dữ liệu liên quan', () => expectDatabaseError(() => client.query('DELETE FROM children WHERE id=$1', [child.id]), '23503'));
+
+  await rollbackCheck('Lịch sử dị ứng chỉ được bổ sung, không xóa', async () => {
+    const id = randomUUID();
+    await client.query(`INSERT INTO allergy_revisions(id,child_id,allergen_id,actor_id,action,severity)
+      SELECT $1,$2,id,$3,'UPDATE','MODERATE' FROM allergens LIMIT 1`, [id,child.id,sampleUser.id]);
+    await expectDatabaseError(() => client.query('DELETE FROM allergy_revisions WHERE id=$1',[id]), '23514');
+  });
 
   await check('Health trả 503 và không lộ thông tin khi database lỗi', async () => {
     const controller = new HealthController({ checkConnection: async () => { throw new Error('Lỗi kết nối giả lập'); } } as unknown as PrismaService);

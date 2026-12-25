@@ -123,6 +123,7 @@ model School {
 }
 
 model User {
+  allergyRevisions AllergyRevision[]
   id                                           String                    @id @default(uuid()) @db.Uuid
   schoolId                                     String?                   @map("school_id") @db.Uuid
   email                                        String                    @unique @db.VarChar(254)
@@ -265,6 +266,7 @@ model ClassroomTeacher {
 }
 
 model Child {
+  allergyRevisions AllergyRevision[]
   id                                String                  @id @default(uuid()) @db.Uuid
   schoolId                          String                  @map("school_id") @db.Uuid
   code                              String                  @db.VarChar(30)
@@ -333,6 +335,7 @@ model GuardianChild {
 }
 
 model Allergen {
+  revisions AllergyRevision[]
   id                                       String                      @id @default(uuid()) @db.Uuid
   code                                     String                      @unique @db.VarChar(30)
   name                                     String                      @db.VarChar(100)
@@ -341,6 +344,29 @@ model Allergen {
   ingredientVersionAllergen_allergen_links IngredientVersionAllergen[] @relation("IngredientVersionAllergen_allergen")
 
   @@map("allergens")
+}
+
+model AllergyRevision {
+  id          String          @id @default(uuid()) @db.Uuid
+  childId     String          @map("child_id") @db.Uuid
+  allergenId  String          @map("allergen_id") @db.Uuid
+  actorId     String          @map("actor_id") @db.Uuid
+  recordedAt  DateTime        @default(now()) @map("recorded_at") @db.Timestamptz(3)
+  action      String          @db.VarChar(10)
+  severity    AllergySeverity
+  notes       String?         @db.Text
+  source      String?         @db.VarChar(500)
+  confirmedAt DateTime?       @map("confirmed_at") @db.Timestamptz(3)
+  confirmedById String?       @map("confirmed_by_id") @db.Uuid
+  reason      String?         @db.VarChar(500)
+  child       Child           @relation(fields: [childId], references: [id], onDelete: Restrict)
+  allergen    Allergen        @relation(fields: [allergenId], references: [id], onDelete: Restrict)
+  actor       User            @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([childId, recordedAt])
+  @@index([allergenId])
+  @@index([actorId])
+  @@map("allergy_revisions")
 }
 
 model ChildAllergen {

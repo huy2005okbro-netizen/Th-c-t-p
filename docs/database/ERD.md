@@ -1,6 +1,6 @@
 # Sơ đồ quan hệ thực thể NutriNest
 
-Tạo tự động từ Prisma schema: **68 bảng**, **186 quan hệ khóa ngoại**. Hiển thị khóa chính, khóa ngoại và một số cột nhận diện; xem [từ điển cột](TU-DIEN-COT.md) và [giải thích thiết kế](THIET-KE.md) để tra cứu đầy đủ.
+Tạo tự động từ Prisma schema: **69 bảng**, **189 quan hệ khóa ngoại**. Hiển thị khóa chính, khóa ngoại và một số cột nhận diện; xem [từ điển cột](TU-DIEN-COT.md) và [giải thích thiết kế](THIET-KE.md) để tra cứu đầy đủ.
 
 [Mở bản SVG minh chứng Buổi 3 để phóng to](nutrinest-erd.svg). Bản Mermaid dưới đây được tạo lại bằng `npm run db:erd`; khi thay đổi schema, dùng bản Mermaid mới làm nguồn đối chiếu.
 
@@ -62,6 +62,12 @@ erDiagram
     String id PK
     String code UK
     String name
+  }
+  allergy_revisions {
+    String id PK
+    String child_id FK
+    String allergen_id FK
+    String actor_id FK
   }
   child_allergens {
     String child_id PK,FK
@@ -478,6 +484,9 @@ erDiagram
   users ||--o{ guardian_children : "guardian"
   children ||--o{ guardian_children : "child"
   users |o--o{ guardian_children : "verifiedBy"
+  children ||--o{ allergy_revisions : "child"
+  allergens ||--o{ allergy_revisions : "allergen"
+  users ||--o{ allergy_revisions : "actor"
   children ||--o{ child_allergens : "child"
   allergens ||--o{ child_allergens : "allergen"
   users |o--o{ child_allergens : "confirmedBy"
