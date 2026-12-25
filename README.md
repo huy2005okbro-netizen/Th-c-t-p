@@ -4,6 +4,8 @@ Hệ thống quản lý khẩu phần ăn trẻ mầm non. **Buổi 1** xây d�
 
 Web tiếng Việt, giao diện xanh lá và kem, hỗ trợ máy tính và điện thoại. Bảng điều khiển dùng một bố cục chung và menu riêng theo sáu vai trò, đọc và cập nhật dữ liệu PostgreSQL theo quyền. Trang kiểm tra kết nối công khai tại `/` vẫn được giữ, tự kiểm tra mỗi 30 giây, có nút thử lại và thời gian chờ 5 giây. Khi API lỗi, giao diện hiển thị lỗi và không dùng dữ liệu giả.
 
+[Xem ba biểu đồ hoạt động UML](docs/bieu-do-hoat-dong/README.md) về quản lý bữa ăn, đăng nhập và phân quyền, quản lý hồ sơ. Có ảnh PNG để chèn vào báo cáo và bản draw.io để chỉnh sửa.
+
 ## Công nghệ và phạm vi
 
 - Web: Next.js 16, React 19, TypeScript, Tailwind CSS 4 — **http://localhost:3000**.
