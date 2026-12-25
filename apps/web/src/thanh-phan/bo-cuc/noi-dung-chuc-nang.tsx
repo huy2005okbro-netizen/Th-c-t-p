@@ -28,7 +28,7 @@ export async function hienThiTongQuan(area:KhongGian){
     <section className="bang-so-lieu" aria-label="Số liệu trong phạm vi được phép">{data.metrics.map(metric=><article key={metric.label}><p>{metric.label}</p><strong>{metric.value.toLocaleString('vi-VN')}</strong><small>Dữ liệu hiện có</small></article>)}</section>
     <div className="bang-tieu-de-nho"><h2>Chức năng của bạn</h2><span>Cập nhật lúc {new Date(data.updatedAt).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</span></div>
     <section className="bang-cac-muc" aria-label="Danh mục chức năng">{data.modules.map(module=><Link key={module.slug} href={`${duongDanKhongGian(area)}/${module.slug}`}><span className="bang-bieu-tuong"><Leaf size={20}/></span><h3>{module.title}</h3><p>Xem dữ liệu trong phạm vi được phép</p><span className="bang-mo-muc">Mở danh sách<ArrowRight size={16}/></span></Link>)}</section>
-    <p className="bang-che-do"><Info size={17}/>{area==='ban-giam-hieu'?'Bạn có thể duyệt hoặc trả lại phiên bản đang chờ duyệt.':area==='giao-vien'?'Bạn có thể sửa điểm danh và mức ăn đã lưu trong lớp phụ trách.':'Các danh mục hiện hỗ trợ tra cứu dữ liệu đã lưu.'}</p>
+    <p className="bang-che-do"><Info size={17}/>{area==='quan-tri'?'Quản lý lớp, trẻ, phụ huynh và dị ứng trong các mục hồ sơ.':area==='ban-giam-hieu'?'Bạn có thể duyệt hoặc trả lại phiên bản đang chờ duyệt.':area==='giao-vien'?'Bạn có thể sửa điểm danh và mức ăn đã lưu trong lớp phụ trách.':'Các danh mục hiện hỗ trợ tra cứu dữ liệu đã lưu.'}</p>
   </>;
 }
 

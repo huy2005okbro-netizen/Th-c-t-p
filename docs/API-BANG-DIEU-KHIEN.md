@@ -13,7 +13,9 @@ Dùng Prisma, phiên và guard hiện có. Không thay đổi schema, migration 
 - Quản trị viên tra cứu liên kết ở `quan-tri/lien-ket-phu-huynh-tre`. Nhà bếp xem ngày, nhóm tuổi, phiên bản, bữa và món tại `nha-bep/thuc-don-da-duyet`. Chỉ lấy bản APPROVED hoặc PUBLISHED đã có người duyệt, thời điểm duyệt và không còn cờ rà soát. Phụ huynh chỉ thấy món đã công bố cho lớp có trẻ được xác minh.
 - Chức năng tìm kiếm thực đơn dùng tên món. Cột lý do trả lại chỉ dành cho dinh dưỡng và ban giám hiệu. Báo cáo tổng hợp trạng thái phiên bản.
 
-## Quyền cập nhật
+## Quyền cập nhật theo bữa
+
+Các trang quản lý lớp, trẻ, phụ huynh, liên kết và dị ứng sử dụng [API hồ sơ](HO-SO.md) dành riêng cho ADMIN.
 
 Ba đường dẫn sau dùng `POST` dưới `/api/bang-dieu-khien/`. Yêu cầu có cookie phiên, `Origin` đã cấu hình, `X-NutriNest-Request: 1` và JSON gồm `revision` lấy từ dòng đang xem, `value` và `reason` tối đa 500 ký tự. Chỉ duyệt mới được bỏ trống lý do. Không nhận mã người thao tác, trường, lớp hoặc trẻ do trình duyệt tự khai báo.
 

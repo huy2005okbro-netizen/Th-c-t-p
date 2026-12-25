@@ -43,10 +43,12 @@ for(let index=0;index<areas.length;index++){
     for(const [section,title]of Object.entries(config.sections)){
       await page.goto(`/bang-dieu-khien/${area}/${section}`);
       await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();
+      const profile=area==='quan-tri'&&['lop-hoc','tre-em','lien-ket-phu-huynh-tre'].includes(section);
       const editable=section==='duyet-thuc-don'||(area==='giao-vien'&&['diem-danh','tinh-trang-an'].includes(section));
-      await expect(page.locator('.bang-ghi-chu>span')).toHaveText(!editable?'Chế độ xem':section==='duyet-thuc-don'?'Xét duyệt':'Cập nhật theo lớp');
+      await expect(page.locator('.bang-ghi-chu>span')).toHaveText(profile?'Quản lý hồ sơ':!editable?'Chế độ xem':section==='duyet-thuc-don'?'Xét duyệt':'Cập nhật theo lớp');
       if(!editable) await expect(page.locator('.bang-du-lieu .bang-nut-sua')).toHaveCount(0);
-      const response=await page.request.get(`http://localhost:3001/api/bang-dieu-khien/${area}/${section}`);expect(response.status()).toBe(200);const data=await response.json();
+      const endpoint=profile?'ho-so/'+(section==='lien-ket-phu-huynh-tre'?'lien-ket':section):'bang-dieu-khien/'+area+'/'+section;
+      const response=await page.request.get('http://localhost:3001/api/'+endpoint);expect(response.status()).toBe(200);const data=await response.json();
       if(data.rows.length){await expect(page.locator('.bang-du-lieu tbody tr')).toHaveCount(data.rows.length);await expect(page.locator('.bang-du-lieu tbody tr').first()).toContainText(data.rows[0].values[0]);}
       else await expect(page.getByRole('heading',{name:'Chưa có dữ liệu phù hợp'})).toBeVisible();
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

@@ -4,6 +4,7 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { backendUrl, SESSION_COOKIE, type ThaoTac } from '@/tien-ich/api';
+import { danhMuc, type Loai, type Lenh } from '../tre-em/ho-so';
 import { yeuCauVaiTro } from './phien-may-chu';
 
 const routes = {
@@ -20,16 +21,27 @@ export async function luuThayDoi(kind: ThaoTac['kind'], id: string, revision: nu
   }
   const [area,section] = routes[kind];
   await yeuCauVaiTro(area);
+  return ghi('/bang-dieu-khien/'+area+'/'+section+'/'+id,{value,reason,revision});
+}
+
+export async function luuHoSo(kind:Loai, op:Lenh, data:Record<string,string>) {
+  await yeuCauVaiTro('quan-tri');
+  if (typeof kind!=='string' || !Object.hasOwn(danhMuc,kind) || !['them','sua','ngung','khoi-phuc'].includes(op)) {
+    return 'Thao tác không hợp lệ.';
+  }
+  return ghi('/ho-so/'+kind+'/'+op,data);
+}
+
+async function ghi(path:string, data:Record<string,unknown>) {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const origin = (await headers()).get('origin');
   if (!origin || !token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return 'Vui lòng tải lại trang và đăng nhập lại.';
-  const path = '/bang-dieu-khien/' + area + '/' + section;
   let response: Response;
   try {
-    response = await fetch(backendUrl(path + '/' + id), {
+    response = await fetch(backendUrl(path), {
       method: 'POST', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000),
       headers: { Origin: origin, 'X-NutriNest-Request':'1', 'Content-Type':'application/json', Cookie: SESSION_COOKIE+'='+token },
-      body: JSON.stringify({ value, reason, revision }),
+      body: JSON.stringify(data),
     });
   } catch { return 'Chưa xác nhận được kết quả. Hãy tải lại trang để kiểm tra trước khi thử lại.'; }
   if ([401,423].includes(response.status)) redirect('/dang-nhap?reason=session');

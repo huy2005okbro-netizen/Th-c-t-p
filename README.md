@@ -12,11 +12,12 @@ Web tiếng Việt, giao diện xanh lá và kem, hỗ trợ máy tính và đi�
 - API: **GET http://localhost:3001/api/health**.
 - npm workspaces: cài thư viện một lần tại thư mục gốc; phiên bản chính xác được lưu trong `package-lock.json`.
 - Backend biên dịch bằng `tsc`; `tsc-watch` tự biên dịch và khởi động lại khi sửa mã. Không cần cài Nest CLI toàn cục.
-- Schema hiện có **68 bảng nghiệp vụ, 186 khóa ngoại, 24 enum**, bảy migration và dữ liệu mẫu. Migration Buổi 5 chỉ thêm `users.username` cùng ràng buộc; giữ nguyên mật khẩu băm, email và vai trò cũ.
+- Schema hiện có **69 bảng nghiệp vụ, 189 khóa ngoại, 24 enum**, tám migration và dữ liệu mẫu. Migration Buổi 5 chỉ thêm `users.username` cùng ràng buộc; giữ nguyên mật khẩu băm, email và vai trò cũ.
 - Có đăng nhập bằng email/username, đăng xuất thu hồi phiên, hồ sơ cá nhân và danh sách tài khoản chỉ đọc dành cho ADMIN. Guard mặc định bảo vệ API mới; route công khai phải khai báo `@Public()`, route hạn chế vai trò khai báo `@Roles(...)`.
 - Có **sáu tổng quan và 29 danh mục**. Web kiểm tra vai trò phía máy chủ. NestJS kiểm tra phiên, vai trò, trường và quan hệ với lớp hoặc trẻ trên từng yêu cầu nghiệp vụ.
 - Ban giám hiệu có thể duyệt hoặc trả lại bản chờ duyệt. Giáo viên có thể sửa điểm danh và mức ăn đã lưu trong phạm vi lớp phụ trách. Bản ghi có lịch sử và kiểm tra phiên bản khi cập nhật.
-- Các màn còn lại phục vụ tra cứu. Chưa có thao tác quản lý tài khoản và liên kết, lập/gửi/công bố thực đơn, tạo điểm danh hoặc mức ăn mới, xử lý nghỉ, chốt suất, tính lại khẩu phần, xác nhận kho hay kiểm thực. Báo cáo hiện tổng hợp trạng thái phiên bản thực đơn.
+- ADMIN quản lý lớp, hồ sơ trẻ, tài khoản phụ huynh, liên kết và dị ứng theo trẻ. Xem [hướng dẫn hồ sơ và kiểm thử](docs/HO-SO.md).
+- Các màn còn lại phục vụ tra cứu. Chưa có thao tác quản lý tài khoản nhân viên, lập/gửi/công bố thực đơn, tạo điểm danh hoặc mức ăn mới, xử lý nghỉ, chốt suất, tính lại khẩu phần, xác nhận kho hay kiểm thực. Báo cáo hiện tổng hợp trạng thái phiên bản thực đơn.
 - Tài liệu hiện hành: [báo cáo đối chiếu Buổi 3](docs/BUOI-3-DOI-CHIEU.md), [FR01–FR15 và AT01–AT09](docs/database/DOI-CHIEU-DAC-TA.md), [ERD](docs/database/ERD.md), [ERD dạng SVG](docs/database/nutrinest-erd.svg), [giải thích thiết kế](docs/database/THIET-KE.md), [từ điển cột](docs/database/TU-DIEN-COT.md). [Báo cáo lần đầu](docs/BUOI-3.md) được giữ làm mốc lịch sử.
 
 ## Chạy trên Windows (PowerShell)
@@ -180,7 +181,23 @@ Khi nhập URL ngoài vai trò được cấp, Web chuyển tới `/khong-co-quy
 
 Xem [API và điều kiện cập nhật](docs/API-BANG-DIEU-KHIEN.md) và [mốc tổ chức cấu trúc Web ban đầu](docs/CAU-TRUC-WEB.md).
 
-Các API NestJS (cổng 3001):
+### Quản lý hồ sơ
+
+Sau khi lấy mã mới, chạy `npm run db:backup`, `npm run db:migrate` và `npm run db:generate` trước `npm run dev`. Migration thứ tám tạo bảng lưu lịch sử dị ứng. Seed sẽ bỏ qua trường mẫu nếu đã có thay đổi từ chức năng quản lý hồ sơ nhằm giữ nguyên phân công, liên kết và dị ứng đã gỡ.
+
+Đăng nhập bằng `quantri` và mở các mục sau.
+
+| Màn hình | Chức năng |
+| --- | --- |
+| [Lớp học](http://localhost:3000/bang-dieu-khien/quan-tri/lop-hoc) | Thêm, sửa lớp và phân công giáo viên, theo dõi sĩ số |
+| [Phụ huynh](http://localhost:3000/bang-dieu-khien/quan-tri/lien-ket-phu-huynh-tre?muc=phu-huynh) | Tạo tài khoản đăng nhập bằng email, cập nhật và xác minh danh tính |
+| [Hồ sơ trẻ](http://localhost:3000/bang-dieu-khien/quan-tri/tre-em) | Thêm, sửa, chuyển lớp theo ngày, xem người giám hộ, chế độ ăn và lịch sử |
+| [Liên kết phụ huynh–trẻ](http://localhost:3000/bang-dieu-khien/quan-tri/lien-ket-phu-huynh-tre) | Gắn phụ huynh đã xác minh, sửa quan hệ, thu hồi hoặc xác minh lại |
+| [Dị ứng](http://localhost:3000/bang-dieu-khien/quan-tri/tre-em?muc=di-ung) | Thêm, sửa theo tác nhân có sẵn, gỡ kèm lý do và lưu lịch sử |
+
+Để giữ các bản ghi đã được tham chiếu, chọn **Ngừng** cho lớp, trẻ và phụ huynh. Tìm lại trong bộ lọc **Đã ngừng** rồi chọn **Khôi phục**. Liên kết bị thu hồi phải được xác minh lại.
+
+### API NestJS (cổng 3001)
 
 | API | Quyền và kết quả |
 | --- | --- |
@@ -246,7 +263,7 @@ npm run test:dashboard
 ```
 
 - Smoke (10 nhóm): cấu hình môi trường hợp lệ/không hợp lệ, health HTTP 200 và schema, timestamp mới, CORS GET/preflight/origin lạ, route không tồn tại 404, Web HTTP 200, health PostgreSQL và danh mục sáu vai trò qua Prisma.
-- Database (21 nhóm): xác nhận đủ bảng/PK/FK theo Prisma schema và dữ liệu mẫu, mật khẩu băm, checksum migration, truy vấn nhiều quan hệ; thử UNIQUE, FK ghép, CHECK và bảo vệ dữ liệu đã chốt bằng ROLLBACK; kiểm tra seed chạy lại không đổi dữ liệu.
+- Database (22 nhóm): kiểm tra lịch sử dị ứng chỉ được ghi thêm và xác nhận đủ bảng/PK/FK theo Prisma schema và dữ liệu mẫu, mật khẩu băm, checksum migration, truy vấn nhiều quan hệ; thử UNIQUE, FK ghép, CHECK và bảo vệ dữ liệu đã chốt bằng ROLLBACK; kiểm tra seed chạy lại không đổi dữ liệu.
 - Đặc tả (34 nhóm trên máy nâng cấp): công thức phần ăn được/lượng mua, NULL, phiên bản và suất thay thế bất biến, cả trường hợp dị ứng bị chặn và phương án hợp lệ được duyệt, điểm danh theo bữa, báo nghỉ/chốt suất, revision, chứng từ nháp/xác nhận, hết hạn, trả/hao hụt và kiểm thực/lưu mẫu. Nếu có baseline cục bộ, đối chiếu các giá trị cột cũ trước migration; cài mới không có lịch sử cũ để đối chiếu.
 - `test:concurrency` chỉ dành cho database kiểm thử độc lập tên `nutrinest_spec_verify_<số>`, có commit thử nghiệm và từ chối chạy trên `nutrinest`. Hai kịch bản READ COMMITTED/REPEATABLE READ đã được kiểm tra trên bản sao riêng, không nằm trong các lệnh chạy thường ngày bên trên.
 - Browser: dùng Microsoft Edge headless đã cài trên Windows; kiểm tra Web gọi API thật qua CORS, nút thử lại, khôi phục sau lỗi mạng, HTTP 503, JSON sai định dạng, timeout, tự cập nhật 30 giây, bố cục mobile và menu.

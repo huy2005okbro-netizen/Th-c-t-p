@@ -24,7 +24,8 @@
     "test:auth": "tsx scripts/test-auth.ts",
     "test:dashboard": "tsx scripts/test-dashboard.ts",
     "test:actions": "node scripts/test-actions.mjs",
-    "test:profiles": "node scripts/test-profiles.mjs"
+    "test:profiles": "node scripts/test-profiles.mjs",
+    "test:profiles:web": "node scripts/test-profile-web.mjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.15",

@@ -26,7 +26,8 @@
     "test:auth": "npm run test:auth -w @nutrinest/api",
     "test:dashboard": "npm run test:dashboard -w @nutrinest/api",
     "test:actions": "npm run test:actions -w @nutrinest/api",
-    "test:profiles": "npm run test:profiles -w @nutrinest/api"
+    "test:profiles": "npm run test:profiles -w @nutrinest/api",
+    "test:profiles:web": "npm run test:profiles:web -w @nutrinest/api"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
