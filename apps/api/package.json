@@ -21,7 +21,8 @@
     "test:database": "tsx scripts/test-database.ts",
     "test:spec": "tsx scripts/test-specification.ts",
     "test:concurrency": "tsx scripts/test-concurrency.ts",
-    "test:auth": "tsx scripts/test-auth.ts"
+    "test:auth": "tsx scripts/test-auth.ts",
+    "test:dashboard": "tsx scripts/test-dashboard.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.15",
