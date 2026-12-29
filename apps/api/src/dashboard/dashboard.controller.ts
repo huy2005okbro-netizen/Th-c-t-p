@@ -3,10 +3,20 @@ import { Roles } from '../auth/auth.decorators';
 import { ActionsService } from './actions.service';
 import type { AuthRequest } from '../auth/auth.types';
 import { DashboardService } from './dashboard.service';
+import { IngredientsService } from './ingredients.service';
 
 @Controller('bang-dieu-khien')
 export class DashboardController {
-  constructor(private readonly dashboard: DashboardService, private readonly actions: ActionsService) {}
+  constructor(private readonly dashboard: DashboardService, private readonly actions: ActionsService,
+    private readonly ingredients: IngredientsService) {}
+
+  @Post('dinh-duong/nguyen-lieu/:operation')
+  @Roles('NUTRITIONIST')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  saveIngredient(@Param('operation') operation: string, @Body() body: unknown, @Req() request: AuthRequest) {
+    return this.ingredients.save(request.identity!.account, operation, body);
+  }
 
   @Post('ban-giam-hieu/duyet-thuc-don/:id')
   @Roles('PRINCIPAL')

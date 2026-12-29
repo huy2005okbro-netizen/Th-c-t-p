@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Account } from '../auth/auth.types';
 import { AuthError } from '../auth/auth.error';
 import { PrismaService } from '../database/prisma.service';
+import { IngredientsService } from './ingredients.service';
 import { Prisma } from '../generated/prisma/client';
 import { AREAS, type Area, type BrowseQuery, type TableData, type RowAction, day, label, text } from './dashboard.config';
 
@@ -11,7 +12,7 @@ const readNote = 'Đang xem dữ liệu đã lưu. Các thao tác tạo, sửa, 
 
 @Injectable()
 export class DashboardService {
-  constructor(private readonly db: PrismaService) {}
+  constructor(private readonly db: PrismaService, private readonly ingredients: IngredientsService) {}
 
   private authorize(area: string, account: Account): Area {
     if (!Object.hasOwn(AREAS, area)) throw missing();
@@ -22,7 +23,8 @@ export class DashboardService {
   }
 
   private query(raw: Record<string, unknown>, area: Area, section: string): BrowseQuery {
-    if (Object.keys(raw).some((key) => !['page', 'q', 'childId', 'classroomId'].includes(key))) throw new AuthError(400, 'INVALID_FILTER', 'Bộ lọc không được hỗ trợ.');
+    const keys = section === 'nguyen-lieu' ? ['page','q','category','status'] : ['page','q','childId','classroomId'];
+    if (Object.keys(raw).some((key) => !keys.includes(key))) throw new AuthError(400, 'INVALID_FILTER', 'Bộ lọc không được hỗ trợ.');
     const page = Number(raw.page ?? 1);
     if (!Number.isSafeInteger(page) || page < 1 || page > 100000 || (raw.q !== undefined && (typeof raw.q !== 'string' || raw.q.length > 100))) throw new AuthError(400, 'INVALID_FILTER', 'Trang hoặc từ khóa tìm kiếm không hợp lệ.');
     for (const key of ['childId', 'classroomId']) if (raw[key] !== undefined && (typeof raw[key] !== 'string' || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(raw[key] as string))) throw new AuthError(400, 'INVALID_FILTER', 'Mã trẻ hoặc mã lớp không hợp lệ.');
@@ -79,6 +81,7 @@ export class DashboardService {
     const sections: Record<string, string> = AREAS[area].sections;
     if (!Object.hasOwn(sections, section)) throw missing();
     const query = this.query(raw, area, section);
+    if (section === 'nguyen-lieu') return this.ingredients.list(query, raw, area === 'nha-bep');
     await this.validateScope(area, account, query);
     const title = sections[section];
     const school = schoolScope(account);
@@ -128,12 +131,6 @@ export class DashboardService {
       return this.page(title,['Thời điểm','Người thao tác','Thao tác','Đối tượng'],query,()=>this.db.auditLog.count({where}),
         (skip,take)=>this.db.auditLog.findMany({where,skip,take,orderBy:[{createdAt:'desc'},{id:'asc'}],select:{id:true,createdAt:true,action:true,entityType:true,actor:{select:{fullName:true}}}}),
         row=>[day(row.createdAt),row.actor?.fullName??'Hệ thống',label(row.action),label(row.entityType)],'Chỉ xem nhật ký đã có. Nội dung chi tiết có thể chứa thông tin riêng tư không được trả về màn hình này.');
-    }
-    if (section === 'nguyen-lieu') {
-      const where: Prisma.IngredientWhereInput = { name: search };
-      return this.page(title,['Mã','Nguyên liệu','Năng lượng / 100 g','Đạm / 100 g','Béo / 100 g','Bột đường / 100 g'],query,()=>this.db.ingredient.count({where}),
-        (skip,take)=>this.db.ingredient.findMany({where,skip,take,orderBy:{name:'asc'},select:{id:true,code:true,name:true,energyKcal:true,proteinGrams:true,fatGrams:true,carbGrams:true}}),
-        row=>[row.code,row.name,text(row.energyKcal),text(row.proteinGrams),text(row.fatGrams),text(row.carbGrams)],'Danh mục hiện có; dưỡng chất tính trên 100 g phần ăn được. Thiếu dữ liệu không được thay bằng 0. Chưa có thao tác thêm hoặc sửa.');
     }
     if (section === 'mon-an') {
       const where: Prisma.DishVersionWhereInput = { ...school, name: search };
