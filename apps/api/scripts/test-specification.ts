@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import pg from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client';
-import { edibleRequirement, purchaseRequirement, nutrientAmount, shoppingRequirement, estimatedCost, costPerServing } from '../src/nutrition/portion-math';
+import { edibleRequirement, purchaseRequirement, nutrientAmount, recipeNutrition, shoppingRequirement, estimatedCost, costPerServing } from '../src/nutrition/portion-math';
 
 const connectionString = process.env.DATABASE_URL;
 const sql = new pg.Client({ connectionString, connectionTimeoutMillis: 5000 });
@@ -27,6 +27,18 @@ const rejected = (run: () => Promise<unknown>, code = '23514') => assert.rejects
 
 async function main() {
   await sql.connect();
+  await check('FR04/FR05: tính theo gram, cộng công thức và giữ từng giá trị chưa có dữ liệu', () => {
+    const ingredientVersion = { energyKcal: '120', proteinGrams: '10', fatGrams: '6', carbGrams: '8' };
+    const line = { edibleGrams: '20', ingredientVersion };
+    const values = (lines: Parameters<typeof recipeNutrition>[0]) => recipeNutrition(lines).map(n => n?.toFixed() ?? null);
+    assert.deepEqual(values([line]), ['24','2','1.2','1.6']);
+    assert.deepEqual(values([line, { edibleGrams: '0.5', ingredientVersion: { ...ingredientVersion, proteinGrams: null } }]),
+      ['24.6',null,'1.23','1.64']);
+    assert.deepEqual(values([]), [null,null,null,null]);
+    assert.deepEqual(values([line, { ...line, edibleGrams: null }]), [null,null,null,null]);
+    assert.equal(nutrientAmount('0.001', '0.001')?.toFixed(), '0.00000001');
+    assert.throws(() => nutrientAmount(-1, 120));
+  });
   await check('AT02: gram phần ăn được, suất thay thế và lượng mua tính bằng Decimal', () => {
     assert.equal(edibleRequirement('60',25)?.toString(),'1500');
     assert.equal(edibleRequirement('60',23)?.toString(),'1380');

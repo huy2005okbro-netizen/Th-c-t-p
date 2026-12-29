@@ -24,6 +24,24 @@ export function nutrientAmount(edibleGrams: Amount, per100Grams: Amount): Prisma
   return nonnegative(decimal(edibleGrams)).mul(nonnegative(decimal(per100Grams))).div(100);
 }
 
+export const macroKeys = ['energyKcal', 'proteinGrams', 'fatGrams', 'carbGrams'] as const;
+type MacroValues = Record<typeof macroKeys[number], Amount>;
+type RecipeLine = { edibleGrams: Amount; ingredientVersion: MacroValues };
+
+// Mỗi chỉ số được cộng độc lập. Không dùng tổng một phần khi một dòng thiếu dữ liệu.
+export function recipeNutrition(lines: RecipeLine[]) {
+  return macroKeys.map(key => {
+    if (!lines.length) return null;
+    let total = decimal(0);
+    for (const { edibleGrams, ingredientVersion } of lines) {
+      const amount = nutrientAmount(edibleGrams, ingredientVersion[key]);
+      if (amount === null) return null;
+      total = total.plus(amount);
+    }
+    return total;
+  });
+}
+
 export function shoppingRequirement(requiredGrams: Amount, availableGrams: Amount): Prisma.Decimal | null {
   if (requiredGrams === null || availableGrams === null) return null;
   const difference = nonnegative(decimal(requiredGrams)).sub(nonnegative(decimal(availableGrams)));

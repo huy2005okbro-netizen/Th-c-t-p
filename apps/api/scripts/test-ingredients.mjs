@@ -62,6 +62,14 @@ async function run() {
   assert.equal(data.rows[0].fields.proteinGrams, '0');
   assert.equal(data.rows[0].fields.edibleRatio, '0.8');
   assert.deepEqual(data.rows[0].fields.allergenIds, [allergen]);
+  const detail = (grams, status) => call(path+'?id='+id+'&grams='+encodeURIComponent(grams), editor, undefined, status);
+  for (const grams of ['-1', 'NaN', '', '1.2345', '1e2', '0x01']) await detail(grams, 400);
+  const zero = (await detail('0')).rows[0].nutrition;
+  assert.equal(zero.amount.energyKcal, null);
+  assert.equal(zero.amount.proteinGrams, '0');
+  assert.equal((await detail('0,5')).rows[0].nutrition.amount.fatGrams, '0.005625');
+  await call(path+'?id='+id+'&grams=20', kitchen, undefined, 403);
+  await call(kitchenPath+'?grams=20', kitchen, undefined, 400);
   const prep = await call(kitchenPath+filter, kitchen);
   assert.equal(prep.rows[0].id, id);
   assert.equal(prep.rows[0].values[5], list.options[0].name);
@@ -84,6 +92,33 @@ async function run() {
   assert.equal((await db.query('SELECT 1 FROM audit_logs WHERE entity_id=$1',[id])).rowCount, 2);
   assert.equal((await db.query('SELECT 1 FROM ingredient_allergens WHERE ingredient_id=$1',[id])).rowCount, 0);
   console.log('ĐẠT Đọc lại PostgreSQL, giữ phiên bản và dị ứng cũ, ghi nhật ký và chặn sửa bản lỗi thời');
+  const sample = { ...update, versionNo: 2, energyKcal: '120', proteinGrams: '10', fatGrams: '6', carbGrams: '8' };
+  await call(path+'/'+id, editor, sample);
+  const { fields, nutrition } = (await detail('20')).rows[0];
+  assert.equal(fields.nutritionSource, sample.nutritionSource);
+  assert.notEqual(fields.updated, 'Chưa có dữ liệu');
+  const macros = o => [o.energyKcal, o.proteinGrams, o.fatGrams, o.carbGrams];
+  assert.deepEqual(macros(fields), ['120','10','6','8']);
+  assert.deepEqual(macros(nutrition.perGram), ['1.2','0.1','0.06','0.08']);
+  assert.deepEqual(macros(nutrition.amount), ['24','2','1.2','1.6']);
+  assert.equal((await db.query(`SELECT 1 FROM ingredients WHERE id=$1 AND energy_kcal=120 AND protein_grams=10
+    AND fat_grams=6 AND carb_grams=8 AND nutrition_source=$2 AND nutrition_updated_at IS NOT NULL`,
+    [id, sample.nutritionSource])).rowCount, 1);
+  const dishes = await call('bang-dieu-khien/dinh-duong/mon-an', editor);
+  let compared = 0;
+  for (const row of dishes.rows) {
+    const result = await db.query(`SELECT SUM(d.edible_grams*i.energy_kcal/100) AS kcal,
+      SUM(d.edible_grams*i.protein_grams/100) AS protein, SUM(d.edible_grams*i.fat_grams/100) AS lipid,
+      SUM(d.edible_grams*i.carb_grams/100) AS glucid
+      FROM dish_version_ingredients d JOIN ingredient_versions i ON i.id=d.ingredient_version_id
+      WHERE dish_version_id=$1 HAVING count(*)>1 AND bool_and(d.edible_grams IS NOT NULL AND
+      i.energy_kcal IS NOT NULL AND i.protein_grams IS NOT NULL AND i.fat_grams IS NOT NULL AND i.carb_grams IS NOT NULL)`, [row.id]);
+    if (!result.rowCount) continue;
+    assert.deepEqual(row.values.slice(-4).map(v => Number(v.replace(',', '.'))), Object.values(result.rows[0]).map(Number));
+    compared++;
+  }
+  assert.ok(compared > 0);
+  console.log('ĐẠT Dữ liệu 100 g, 1 g, 20 g và đối chiếu với SQL cho', compared, 'công thức nhiều nguyên liệu');
 }
 run().catch(e => { console.error(e.code === 'ERR_ASSERTION' ? e.message : 'Lỗi kiểm tra '+e.code); process.exitCode=1; })
   .finally(()=>db.end());

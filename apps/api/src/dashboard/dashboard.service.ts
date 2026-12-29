@@ -3,6 +3,7 @@ import type { Account } from '../auth/auth.types';
 import { AuthError } from '../auth/auth.error';
 import { PrismaService } from '../database/prisma.service';
 import { IngredientsService } from './ingredients.service';
+import { recipeNutrition } from '../nutrition/portion-math';
 import { Prisma } from '../generated/prisma/client';
 import { AREAS, type Area, type BrowseQuery, type TableData, type RowAction, day, label, text } from './dashboard.config';
 
@@ -24,6 +25,7 @@ export class DashboardService {
 
   private query(raw: Record<string, unknown>, area: Area, section: string): BrowseQuery {
     const keys = section === 'nguyen-lieu' ? ['page','q','category','status'] : ['page','q','childId','classroomId'];
+    if (section === 'nguyen-lieu' && area === 'dinh-duong') keys.push('id', 'grams');
     if (Object.keys(raw).some((key) => !keys.includes(key))) throw new AuthError(400, 'INVALID_FILTER', 'Bộ lọc không được hỗ trợ.');
     const page = Number(raw.page ?? 1);
     if (!Number.isSafeInteger(page) || page < 1 || page > 100000 || (raw.q !== undefined && (typeof raw.q !== 'string' || raw.q.length > 100))) throw new AuthError(400, 'INVALID_FILTER', 'Trang hoặc từ khóa tìm kiếm không hợp lệ.');
@@ -134,9 +136,26 @@ export class DashboardService {
     }
     if (section === 'mon-an') {
       const where: Prisma.DishVersionWhereInput = { ...school, name: search };
-      return this.page(title,['Món ăn','Phiên bản','Khối lượng thành phẩm (g)','Trạng thái','Công thức (phần ăn được)'],query,()=>this.db.dishVersion.count({where}),
-        (skip,take)=>this.db.dishVersion.findMany({where,skip,take,orderBy:[{name:'asc'},{versionNo:'desc'}],select:{id:true,name:true,versionNo:true,yieldGrams:true,status:true,dishVersionIngredient_dishVersion_links:{select:{edibleGrams:true,ingredientVersion:{select:{name:true}}}}}}),
-        row=>[row.name,String(row.versionNo),text(row.yieldGrams),label(row.status),row.dishVersionIngredient_dishVersion_links.map(i=>i.ingredientVersion.name+' ('+(i.edibleGrams?i.edibleGrams+' g':'chưa có định lượng')+')').join(', ')||'Chưa có công thức']);
+      return this.page(title, ['Món ăn','Phiên bản','Khối lượng thành phẩm (g)','Trạng thái','Công thức (phần ăn được)',
+        'Năng lượng (kcal)','Đạm (g)','Chất béo (g)','Bột đường (g)'], query, () => this.db.dishVersion.count({ where }),
+        (skip,take) => this.db.dishVersion.findMany({
+          where, skip, take, orderBy: [{ name: 'asc' }, { versionNo: 'desc' }, { id: 'asc' }],
+          select: { id: true, name: true, versionNo: true, yieldGrams: true, status: true,
+            dishVersionIngredient_dishVersion_links: { select: {
+              edibleGrams: true, ingredientVersion: { select: {
+                name: true, energyKcal: true, proteinGrams: true, fatGrams: true, carbGrams: true,
+              } },
+            } },
+          },
+        }),
+        row => {
+          const lines = row.dishVersionIngredient_dishVersion_links;
+          const ingredients = lines.map(i => i.ingredientVersion.name + ' (' +
+            (i.edibleGrams === null ? 'chưa có định lượng' : i.edibleGrams + ' g') + ')').join(', ');
+          const totals = recipeNutrition(lines).map(value => value === null ? text(null) : value.toFixed().replace('.', ','));
+          return [row.name, String(row.versionNo), text(row.yieldGrams), label(row.status), ingredients || 'Chưa có công thức', ...totals];
+        },
+        'Tổng dinh dưỡng tính theo số gram phần ăn được trong từng phiên bản công thức. Chỉ số thiếu ở bất kỳ nguyên liệu nào sẽ không có tổng. Chưa đánh giá mức đáp ứng mục tiêu của trường.');
     }
     if (['thuc-don','duyet-thuc-don','canh-bao','thuc-don-da-duyet'].includes(section)) {
       const parent = area === 'phu-huynh';

@@ -7,6 +7,7 @@ import type { Prisma } from '../generated/prisma/client';
 import { type BrowseQuery, day, text } from './dashboard.config';
 import { ingredientInput, invalid, nutrients, units, uuid } from './ingredient-input';
 import { missing, requireSchool } from './scope';
+import { nutrientAmount } from '../nutrition/portion-math';
 
 const latest = { orderBy: { versionNo: 'desc' }, take: 1, select: { versionNo: true } } as const;
 const allergens = { select: { allergen: { select: { id: true, name: true } } }, orderBy: { allergen: { name: 'asc' } } } as const;
@@ -17,6 +18,12 @@ export class IngredientsService {
   constructor(private readonly db: PrismaService) {}
 
   async list(query: BrowseQuery, raw: Record<string, unknown>, kitchen: boolean) {
+    const { id, grams } = raw;
+    if (id !== undefined && (typeof id !== 'string' || !uuid.test(id))) throw missing();
+    if (grams !== undefined && (typeof grams !== 'string' || !/^\d{1,13}([.,]\d{1,3})?$/.test(grams))) {
+      throw invalid('grams', 'Nhập số gram không âm, tối đa 13 chữ số phần nguyên và 3 chữ số thập phân.');
+    }
+    const weight = grams?.replace(',', '.');
     const category = raw.category ?? '';
     const status = raw.status ?? '';
     if (typeof category !== 'string' || category.length > 100 || typeof status !== 'string' ||
@@ -25,6 +32,7 @@ export class IngredientsService {
     }
     const scope = kitchen ? { isActive: true } : {};
     const where: Prisma.IngredientWhereInput = {
+      id,
       ...scope, ...(status ? { isActive: status === 'active' } : {}),
       category: category || undefined,
       name: query.q ? { contains: query.q.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' } : undefined,
@@ -60,8 +68,11 @@ export class IngredientsService {
         if (kitchen) return { id: row.id, values };
         const { allergens, ingredientVersion_ingredient_links: versions, nutritionUpdatedAt, ...fields } = row;
         const versionNo = versions[0]?.versionNo ?? 0;
+        const calculate = (amount: string) => Object.fromEntries(nutrients.map(key =>
+          [key, nutrientAmount(amount, row[key])?.toFixed() ?? null]));
         values.push(...nutrients.map(key => text(row[key])), row.isActive ? 'Đang sử dụng' : 'Đã ngừng');
         return { id: row.id, values, action: { kind: 'ingredient' as const, revision: versionNo },
+          ...(weight !== undefined && { nutrition: { grams: weight, perGram: calculate('1'), amount: calculate(weight) } }),
           fields: { ...fields, versionNo, updated: day(nutritionUpdatedAt), allergenIds: allergens.map(a => a.allergen.id) } };
       }),
     };
