@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Inbox, Info, Pencil, Plus, Search } from 'lucide-react';
+import { Calculator, Inbox, Info, Pencil, Plus, Search } from 'lucide-react';
 import { MauNguyenLieu, type NguyenLieu } from './mau-nguyen-lieu';
 import '../tre-em/ho-so.css';
 import './nguyen-lieu.css';
@@ -78,7 +78,10 @@ export function BangNguyenLieu({ data, path, canEdit, filters }: {
                     <div>Cập nhật · {fields.updated}</div>
                   </details></td>
                   <td><span className={fields.isActive ? 'hs-hieu-luc' : 'hs-ngung'}>{values[13]}</span></td>
-                  <td><div className="hs-nut"><button onClick={() => open(fields)}><Pencil size={14}/>Sửa</button></div></td>
+                  <td><div className="hs-nut">
+                    <Link className="nl-xem" href={path+'/'+id}><Calculator size={15}/>Chi tiết</Link>
+                    <button onClick={() => open(fields)}><Pencil size={14}/>Sửa</button>
+                  </div></td>
                 </>}
               </tr>;
             })}</tbody>

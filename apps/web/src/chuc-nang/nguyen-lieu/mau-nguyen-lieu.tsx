@@ -5,11 +5,14 @@ import { X } from 'lucide-react';
 import { luuNguyenLieu } from '@/chuc-nang/xac-thuc/ghi-theo-quyen';
 import type { DanhSachNguyenLieu } from './bang-nguyen-lieu';
 
-const labels = {
-  energyKcal: 'Năng lượng (kcal)', proteinGrams: 'Đạm (g)', fatGrams: 'Chất béo (g)',
-  carbGrams: 'Bột đường (g)', fiberGrams: 'Chất xơ (g)', calciumMg: 'Canxi (mg)', ironMg: 'Sắt (mg)',
+export const duongChat = {
+  energyKcal: ['Năng lượng', 'kcal'], proteinGrams: ['Đạm (protein)', 'g'], fatGrams: ['Chất béo (lipid)', 'g'],
+  carbGrams: ['Bột đường (glucid)', 'g'], fiberGrams: ['Chất xơ', 'g'], calciumMg: ['Canxi', 'mg'], ironMg: ['Sắt', 'mg'],
 };
-export type NguyenLieu = Record<keyof typeof labels | 'edibleRatio', string | null> & {
+export const chiSo = Object.keys(duongChat) as (keyof typeof duongChat)[];
+export type DinhDuong = Record<keyof typeof duongChat, string | null>;
+export type NguyenLieu = DinhDuong & {
+  edibleRatio: string | null;
   id: string; name: string; category: string | null; standardUnit: string; nutritionSource: string | null;
   allergenIds: string[]; isActive: boolean; updated: string; versionNo: number;
 };
@@ -33,7 +36,7 @@ export function MauNguyenLieu({ data, row, close }: {
   const props = (name: string) => ({
     name, 'aria-invalid': Boolean(errors[name]), 'aria-describedby': errors[name] ? 'loi-'+name : undefined,
   });
-  function decimal(key: keyof typeof labels | 'edibleRatio', label: string) {
+  function decimal(key: keyof DinhDuong | 'edibleRatio', label: string) {
     return <label key={key}>{label}
       <input {...props(key)} inputMode="decimal" defaultValue={row?.[key]?.replace('.', ',') ?? ''}
         placeholder={key === 'edibleRatio' ? 'Ví dụ 0,8' : 'Chưa có dữ liệu'}/>
@@ -48,7 +51,7 @@ export function MauNguyenLieu({ data, row, close }: {
     if (!values.name.trim()) invalid.name = 'Nhập tên nguyên liệu.';
     if (!values.category.trim()) invalid.category = 'Nhập hoặc chọn nhóm nguyên liệu.';
     if (!values.standardUnit) invalid.standardUnit = 'Chọn đơn vị chuẩn.';
-    for (const key of [...Object.keys(labels), 'edibleRatio']) {
+    for (const key of [...chiSo, 'edibleRatio']) {
       const number = values[key].trim().replace(',', '.');
       if (!number) continue;
       if (!/^\d+(\.\d+)?$/.test(number)) invalid[key] = 'Nhập số không âm.';
@@ -97,7 +100,7 @@ export function MauNguyenLieu({ data, row, close }: {
           {error('allergenIds')}
         </fieldset>
         <h3 className="hs-rong">Dinh dưỡng trên 100 g phần ăn được</h3>
-        {(Object.keys(labels) as (keyof typeof labels)[]).map(k => decimal(k, labels[k]))}
+        {chiSo.map(k => decimal(k, duongChat[k][0] + ' (' + duongChat[k][1] + ')'))}
         <label>Nguồn dữ liệu
           <input {...props('nutritionSource')} maxLength={500} defaultValue={row?.nutritionSource ?? ''}/>{error('nutritionSource')}</label>
         <small className="hs-rong">* Bắt buộc. Ngày cập nhật dinh dưỡng được ghi tự động khi thay đổi dữ liệu.</small>

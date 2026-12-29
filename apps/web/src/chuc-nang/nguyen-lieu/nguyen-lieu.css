@@ -23,3 +23,36 @@
   .nl-dialog footer{bottom:-18px}
   .nl-loc input,.nl-loc select{font-size:16px}
 }
+.nl-xem,.nl-ve,.nl-tinh button{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.nl-xem{padding:8px;color:#216342;font-weight:600}
+.nl-ve{color:#34654e;font-size:13px;margin-bottom:24px}
+.nl-ve:hover,.nl-xem:hover{text-decoration:underline}
+.nl-chi-tiet{overflow-wrap:anywhere}
+.nl-bo-cuc{display:grid;grid-template-columns:minmax(0,2fr) minmax(240px,1fr);gap:20px;align-items:start;margin-top:18px}
+.nl-the{background:#fffefa;border:1px solid #dfe8d4;border-radius:16px;padding:24px;min-width:0}
+.nl-the h2{font-weight:650;font-size:19px;color:#204c35;margin:0}
+.nl-the p,.nl-the dt{font-size:13px;color:#566d5a;line-height:1.6;margin:10px 0 0}
+.nl-the dt{margin-top:18px}
+.nl-the dd{font-size:14px;margin:4px 0;font-weight:550}
+.nl-tinh{margin:20px 0;background:#f0f5eb;border-radius:12px;padding:16px}
+.nl-tinh label{display:block;font-size:13px;font-weight:600;margin-bottom:8px}
+.nl-tinh>div{display:flex;gap:10px}
+.nl-tinh input{min-width:0;flex:1;border:1px solid #bdd0be;border-radius:8px;background:white;padding:10px 12px;font-size:16px}
+.nl-tinh input:focus{outline:2px solid #337556;outline-offset:1px}
+.nl-tinh [aria-invalid=true]{outline-color:#b4451f}
+.nl-tinh small{display:block;color:#923813;margin-top:8px}
+.nl-tinh button:disabled{opacity:.6;cursor:default}
+.nl-ket-qua table{width:100%;table-layout:fixed;border-spacing:0;font-variant-numeric:tabular-nums;font-size:13px}
+.nl-ket-qua th,.nl-ket-qua td{padding:13px 9px;border-bottom:1px solid #e3ebdc;text-align:right}
+.nl-ket-qua th{font-weight:550}
+.nl-ket-qua th:first-child{text-align:left;width:30%}
+.nl-ket-qua thead th{background:#f3f6ef}
+.nl-ket-qua tr>:last-child{background:#e8f4ea;color:#135637;font-weight:650}
+.nl-ket-qua thead tr>:last-child{background:#285c41;color:white}
+@media(max-width:1160px){.nl-bo-cuc{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+  .nl-the{padding:14px}
+  .nl-ket-qua table{font-size:12px}
+  .nl-ket-qua th,.nl-ket-qua td{padding:12px 4px}
+  .nl-ket-qua th:first-child{width:29%}
+}

@@ -84,9 +84,42 @@ try {
   await button('Tìm kiếm').click();
   await page.waitForURL(/status=active/);
   assert.equal(await page.locator('tbody tr').count(), 1);
+  step = 'Chi tiết nguyên liệu và lưu nguồn dinh dưỡng';
+  await row.getByRole('link', { name: 'Chi tiết' }).click();
+  await button('Sửa nguyên liệu').click();
+  for (const [key, value] of Object.entries({ energyKcal: '120', proteinGrams: '10', fatGrams: '6',
+    carbGrams: '8', nutritionSource: 'Ví dụ kiểm thử theo 100 g' })) {
+    await field(key).fill(value);
+  }
+  await save();
+  await page.locator('.bang-da-luu').waitFor();
+  await page.reload();
+  await page.getByText('Ví dụ kiểm thử theo 100 g', { exact: true }).waitFor();
+  const grams = page.locator('#nl-grams');
+  await grams.fill('-1');
+  await page.locator('#nl-loi').waitFor();
+  assert.ok(await button('Tính').isDisabled());
+  step = 'Dinh dưỡng trên 1 g và 20 g';
+  await grams.fill('20');
+  await button('Tính').click();
+  const table = page.getByRole('table', { name: 'Dinh dưỡng theo khối lượng' });
+  await table.getByRole('columnheader', { name: '20 g' }).waitFor();
+  const detailUrl = page.url();
+  const column = async index => (await table.locator('tbody tr td:nth-child('+index+')').allTextContents());
+  assert.deepEqual((await column(2)).slice(0,4), ['120 kcal','10 g','6 g','8 g']);
+  assert.deepEqual((await column(3)).slice(0,4), ['1,2 kcal','0,1 g','0,06 g','0,08 g']);
+  assert.deepEqual((await column(4)).slice(0,5), ['24 kcal','2 g','1,2 g','1,6 g','Chưa có dữ liệu']);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await grams.fill('0,5');
+  await button('Tính').click();
+  await table.getByRole('columnheader', { name: '0,5 g' }).waitFor();
+  assert.equal((await column(4))[0], '0,6 kcal');
+  console.log('ĐẠT Web lưu nguồn và bốn chỉ số, so sánh 100 g, 1 g, 20 g, 0,5 g và chặn gram âm');
   step = 'Quyền nhà bếp';
   await page.setViewportSize({ width: 1440, height: 1024 });
   await login('nhanvienbep');
+  await page.goto(detailUrl);
+  await page.waitForURL(/khong-co-quyen/);
   await page.goto(path);
   await page.waitForURL(/khong-co-quyen/);
   await page.goto('/bang-dieu-khien/nha-bep/nguyen-lieu?q=' + encodeURIComponent(name));

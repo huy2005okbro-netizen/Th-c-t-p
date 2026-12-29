@@ -190,6 +190,20 @@ Khi nhập URL ngoài vai trò được cấp, Web chuyển tới `/khong-co-quy
 
 Danh mục dùng chung theo schema hiện tại. Mỗi lần lưu tạo phiên bản mới, giữ nguyên liên kết công thức cũ. Không cần migration hay chạy lại seed cho FR04.
 
+### Tính dinh dưỡng theo gram
+
+Ở trang **Nguyên liệu**, chọn **Chi tiết** bên cạnh nguyên liệu cần tính. Dùng **Sửa nguyên liệu** để nhập giá trị trên 100 g phần ăn được và nguồn. Hệ thống ghi ngày cập nhật khi các giá trị hoặc nguồn thay đổi. Với bản ghi cũ chưa có nhóm, hãy bổ sung nhóm khi sửa.
+
+Nhập số gram phần ăn được sau sơ chế, rồi chọn **Tính**. Bảng so sánh 100 g, 1 g và lượng đã nhập. Có thể dùng dấu phẩy hoặc dấu chấm thập phân. Phép tính này chỉ đọc dữ liệu.
+
+| Khối lượng ví dụ | Năng lượng | Protein | Lipid | Glucid |
+| --- | ---: | ---: | ---: | ---: |
+| 100 g | 120 kcal | 10 g | 6 g | 8 g |
+| 1 g | 1,2 kcal | 0,1 g | 0,06 g | 0,08 g |
+| 20 g | 24 kcal | 2 g | 1,2 g | 1,6 g |
+
+Ở [Món ăn và công thức](http://localhost:3000/bang-dieu-khien/dinh-duong/mon-an), xem các cột tổng dinh dưỡng cho từng phiên bản công thức. Mỗi nguyên liệu đóng góp giá trị trên 100 g nhân số gram phần ăn được rồi chia 100. Hệ số sơ chế đã được tính vào số gram này. Thiếu một chỉ số ở bất kỳ dòng nào thì tổng chỉ số đó hiển thị **Chưa có dữ liệu**. Các tổng chỉ dùng để tham khảo, chưa đánh giá mức đáp ứng mục tiêu của nhà trường.
+
 Xem [API và điều kiện cập nhật](docs/API-BANG-DIEU-KHIEN.md) và [mốc tổ chức cấu trúc Web ban đầu](docs/CAU-TRUC-WEB.md).
 
 ### Quản lý hồ sơ
