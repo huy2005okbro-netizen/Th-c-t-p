@@ -10,7 +10,7 @@ const menu = [
   ['Tổng quan','Tài khoản và vai trò','Lớp học','Hồ sơ trẻ','Liên kết phụ huynh–trẻ','Nhật ký thao tác'],
   ['Tổng quan','Duyệt thực đơn','Cảnh báo','Báo cáo'],
   ['Tổng quan','Nguyên liệu','Món ăn và công thức','Thực đơn','Tính khẩu phần','Dự trù','Chi phí'],
-  ['Tổng quan','Thực đơn đã duyệt','Chuẩn bị bữa ăn','Kho','Nhà cung cấp','Kiểm thực và lưu mẫu'],
+  ['Tổng quan','Thực đơn đã duyệt','Chuẩn bị bữa ăn','Nguyên liệu','Kho','Nhà cung cấp','Kiểm thực và lưu mẫu'],
   ['Tổng quan','Lớp được phân công','Điểm danh','Báo nghỉ','Chốt suất','Tình trạng ăn'],
   ['Tổng quan','Trẻ đã liên kết','Thực đơn','Báo nghỉ','Tình trạng ăn','Thông báo'],
 ];
@@ -44,8 +44,9 @@ for(let index=0;index<areas.length;index++){
       await page.goto(`/bang-dieu-khien/${area}/${section}`);
       await expect(page.getByRole('heading',{name:title,exact:true})).toBeVisible();
       const profile=area==='quan-tri'&&['lop-hoc','tre-em','lien-ket-phu-huynh-tre'].includes(section);
-      const editable=section==='duyet-thuc-don'||(area==='giao-vien'&&['diem-danh','tinh-trang-an'].includes(section));
-      await expect(page.locator('.bang-ghi-chu>span')).toHaveText(profile?'Quản lý hồ sơ':!editable?'Chế độ xem':section==='duyet-thuc-don'?'Xét duyệt':'Cập nhật theo lớp');
+      const catalog=area==='dinh-duong'&&section==='nguyen-lieu';
+      const editable=catalog||section==='duyet-thuc-don'||(area==='giao-vien'&&['diem-danh','tinh-trang-an'].includes(section));
+      await expect(page.locator('.bang-ghi-chu>span')).toHaveText(profile?'Quản lý hồ sơ':catalog?'Quản lý danh mục':!editable?'Chế độ xem':section==='duyet-thuc-don'?'Xét duyệt':'Cập nhật theo lớp');
       if(!editable) await expect(page.locator('.bang-du-lieu .bang-nut-sua')).toHaveCount(0);
       const endpoint=profile?'ho-so/'+(section==='lien-ket-phu-huynh-tre'?'lien-ket':section):'bang-dieu-khien/'+area+'/'+section;
       const response=await page.request.get('http://localhost:3001/api/'+endpoint);expect(response.status()).toBe(200);const data=await response.json();

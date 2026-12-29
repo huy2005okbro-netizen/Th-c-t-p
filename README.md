@@ -16,7 +16,7 @@ Web tiếng Việt, giao diện xanh lá và kem, hỗ trợ máy tính và đi�
 - Backend biên dịch bằng `tsc`; `tsc-watch` tự biên dịch và khởi động lại khi sửa mã. Không cần cài Nest CLI toàn cục.
 - Schema hiện có **69 bảng nghiệp vụ, 189 khóa ngoại, 24 enum**, tám migration và dữ liệu mẫu. Migration Buổi 5 chỉ thêm `users.username` cùng ràng buộc; giữ nguyên mật khẩu băm, email và vai trò cũ.
 - Có đăng nhập bằng email/username, đăng xuất thu hồi phiên, hồ sơ cá nhân và danh sách tài khoản chỉ đọc dành cho ADMIN. Guard mặc định bảo vệ API mới; route công khai phải khai báo `@Public()`, route hạn chế vai trò khai báo `@Roles(...)`.
-- Có **sáu tổng quan và 29 danh mục**. Web kiểm tra vai trò phía máy chủ. NestJS kiểm tra phiên, vai trò, trường và quan hệ với lớp hoặc trẻ trên từng yêu cầu nghiệp vụ.
+- Có **sáu tổng quan và 30 danh mục**. Web kiểm tra vai trò phía máy chủ. NestJS kiểm tra phiên, vai trò, trường và quan hệ với lớp hoặc trẻ trên từng yêu cầu nghiệp vụ.
 - Ban giám hiệu có thể duyệt hoặc trả lại bản chờ duyệt. Giáo viên có thể sửa điểm danh và mức ăn đã lưu trong phạm vi lớp phụ trách. Bản ghi có lịch sử và kiểm tra phiên bản khi cập nhật.
 - ADMIN quản lý lớp, hồ sơ trẻ, tài khoản phụ huynh, liên kết và dị ứng theo trẻ. Xem [hướng dẫn hồ sơ và kiểm thử](docs/HO-SO.md).
 - Các màn còn lại phục vụ tra cứu. Chưa có thao tác quản lý tài khoản nhân viên, lập/gửi/công bố thực đơn, tạo điểm danh hoặc mức ăn mới, xử lý nghỉ, chốt suất, tính lại khẩu phần, xác nhận kho hay kiểm thực. Báo cáo hiện tổng hợp trạng thái phiên bản thực đơn.
@@ -171,7 +171,7 @@ Mỗi menu bắt đầu bằng **Tổng quan**. Thanh trên cùng hiển thị t
 | ADMIN | `quan-tri` | Tài khoản và vai trò, Lớp học, Hồ sơ trẻ, Liên kết phụ huynh–trẻ, Nhật ký thao tác |
 | PRINCIPAL | `ban-giam-hieu` | Duyệt thực đơn, Cảnh báo, Báo cáo |
 | NUTRITIONIST | `dinh-duong` | Nguyên liệu, Món ăn và công thức, Thực đơn, Tính khẩu phần, Dự trù, Chi phí |
-| KITCHEN | `nha-bep` | Thực đơn đã duyệt, Chuẩn bị bữa ăn, Kho, Nhà cung cấp, Kiểm thực và lưu mẫu |
+| KITCHEN | `nha-bep` | Thực đơn đã duyệt, Chuẩn bị bữa ăn, Nguyên liệu, Kho, Nhà cung cấp, Kiểm thực và lưu mẫu |
 | TEACHER | `giao-vien` | Lớp được phân công, Điểm danh, Báo nghỉ, Chốt suất, Tình trạng ăn |
 | PARENT | `phu-huynh` | Trẻ đã liên kết, Thực đơn, Báo nghỉ, Tình trạng ăn, Thông báo |
 
@@ -180,6 +180,15 @@ Khi nhập URL ngoài vai trò được cấp, Web chuyển tới `/khong-co-quy
 - Đăng nhập bằng `bangiamhieu`, mở **Duyệt thực đơn → Xét duyệt** trên bản chờ duyệt. Trả lại bắt buộc ghi lý do. Không được tự duyệt bản do mình lập. Sau khi duyệt, bếp xem được phiên bản hợp lệ. Phụ huynh chỉ thấy bản đã công bố cho lớp của trẻ đã liên kết và xác minh.
 - Đăng nhập bằng `giaovien`, mở **Điểm danh** hoặc **Tình trạng ăn → Chỉnh sửa** trên bản ghi đủ điều kiện. Chọn trạng thái mới và nhập lý do. Điểm danh đã chốt suất hoặc có kết quả ăn không được sửa trực tiếp. Hồ sơ gốc thuộc phạm vi quản trị.
 - Nếu không có phiên bản chờ duyệt, trang hiển thị danh sách trống. Dữ liệu mẫu kiểm tra ngày 25/12/2026 có một phiên bản hợp lệ cho bếp, chưa có bản chờ duyệt hay đã công bố. Không thay đổi dữ liệu mẫu để làm xuất hiện nút duyệt.
+
+### Danh mục nguyên liệu (FR04)
+
+1. Mở [Đăng nhập](http://localhost:3000/dang-nhap) bằng tài khoản `dinhduong`. Chọn [Nguyên liệu](http://localhost:3000/bang-dieu-khien/dinh-duong/nguyen-lieu). Tìm theo tên, chọn nhóm hoặc trạng thái rồi nhấn **Tìm kiếm**.
+2. Nhấn **Thêm nguyên liệu** hoặc **Sửa**. Nhập tên, chọn hoặc nhập nhóm và chọn đơn vị chuẩn. Mã được sinh tự động. Đánh dấu các chất gây dị ứng đã biết. Hệ số phần ăn được có thể để trống hoặc nhập số lớn hơn 0 đến 1, ví dụ `0,85`.
+3. Nhập dưỡng chất theo 100 g phần ăn được và nguồn nếu có. Chọn **Lưu nguyên liệu**. Mở rộng ô dinh dưỡng để xem chi tiết và ngày cập nhật. Ô bỏ trống hiện **Chưa có dữ liệu**, giá trị 0 vẫn hiện 0.
+4. Dùng `nhanvienbep` mở [Nguyên liệu của nhà bếp](http://localhost:3000/bang-dieu-khien/nha-bep/nguyen-lieu) để tra cứu nguyên liệu đang sử dụng, đơn vị, hệ số và thông tin dị ứng. Tài khoản bếp chỉ có quyền xem.
+
+Danh mục dùng chung theo schema hiện tại. Mỗi lần lưu tạo phiên bản mới, giữ nguyên liên kết công thức cũ. Không cần migration hay chạy lại seed cho FR04.
 
 Xem [API và điều kiện cập nhật](docs/API-BANG-DIEU-KHIEN.md) và [mốc tổ chức cấu trúc Web ban đầu](docs/CAU-TRUC-WEB.md).
 
@@ -272,7 +281,7 @@ npm run test:dashboard
 - Các tình huống lỗi trình duyệt được mô phỏng có chủ đích trong bài kiểm thử; ca thành công và khôi phục gọi Backend thật.
 - `test:auth` thử mật khẩu scrypt cũ, sáu vai trò, dữ liệu thiếu, tài khoản khóa, hết hạn/thu hồi phiên, CSRF, thay đổi quyền và giới hạn thử sai. Fixture riêng được dọn sau thử nghiệm; không sửa/khóa tài khoản mẫu hiện có.
 - Browser có thêm các ca xác thực thật, chặn trang riêng, đăng xuất và mobile. Ca lỗi mạng và ca tranh chấp dùng điều khiển mạng có chủ đích; không ghi trace/video/ảnh lỗi tự động cho bài đăng nhập để tránh lưu bí mật. Chạy các bộ kiểm tra database và xác thực lần lượt để tránh số phiên thay đổi trong lúc kiểm tra seed.
-- `test:dashboard` kiểm tra sáu tổng quan/29 danh mục, 30 cặp truy cập chéo tổng quan, 145 lần gọi trực tiếp danh mục sai quyền và đổi mã lớp/trẻ; thử cả liên kết chưa xác minh, chia sẻ với phụ huynh, bộ lọc sai và vai trò chưa gắn trường. Fixture riêng được dọn sau thử nghiệm.
+- `test:dashboard` kiểm tra sáu tổng quan/30 danh mục, 30 cặp truy cập chéo tổng quan, 150 lần gọi trực tiếp danh mục sai quyền và đổi mã lớp/trẻ; thử cả liên kết chưa xác minh, chia sẻ với phụ huynh, bộ lọc sai và vai trò chưa gắn trường. Fixture riêng được dọn sau thử nghiệm.
 - `test:actions` chỉ chạy trên **bản sao riêng mới** có dữ liệu mẫu vì bài thử ghi lịch sử thật. Xem [cách chạy tách biệt](docs/API-BANG-DIEU-KHIEN.md#kiem-thu-ghi).
 - `tests/role-structure.spec.ts` kiểm tra tên, thứ tự và đích đến của từng liên kết, điều hướng sáu vai trò, toàn bộ danh mục dùng dữ liệu từ API thật, chặn đường dẫn sai quyền, tìm kiếm/trạng thái trống/lỗi bộ lọc, mobile và tương thích đường dẫn cũ.
 - Ảnh desktop, mobile và trạng thái lỗi lưu tại `artifacts/`; trace khi lỗi lưu tại `test-results/`. Các thư mục sinh tự động được bỏ qua trong Git.
@@ -316,7 +325,7 @@ NutriNest/
 │       ├── src/
 │       │   ├── app/
 │       │   │   ├── dang-nhap/
-│       │   │   └── bang-dieu-khien/ # layout chung, sáu tổng quan và 29 danh mục
+│       │   │   └── bang-dieu-khien/ # layout chung, sáu tổng quan và 30 danh mục
 │       │   │       ├── quan-tri/
 │       │   │       ├── ban-giam-hieu/
 │       │   │       ├── dinh-duong/

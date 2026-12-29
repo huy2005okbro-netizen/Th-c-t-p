@@ -11,6 +11,7 @@ import { layDuLieuTreEm } from '@/chuc-nang/tre-em/truy-van';
 import { layDuLieuDiemDanh } from '@/chuc-nang/diem-danh/truy-van';
 import { layDuLieuKho } from '@/chuc-nang/kho/truy-van';
 import { layDuLieuBaoCao } from '@/chuc-nang/bao-cao/truy-van';
+import { BangNguyenLieu, type DanhSachNguyenLieu } from '@/chuc-nang/nguyen-lieu/bang-nguyen-lieu';
 
 export type ThamSoTimKiem=Promise<Record<string,string|string[]|undefined>>;
 export type ThamSoTrang={searchParams:ThamSoTimKiem};
@@ -28,7 +29,7 @@ export async function hienThiTongQuan(area:KhongGian){
     <section className="bang-so-lieu" aria-label="Số liệu trong phạm vi được phép">{data.metrics.map(metric=><article key={metric.label}><p>{metric.label}</p><strong>{metric.value.toLocaleString('vi-VN')}</strong><small>Dữ liệu hiện có</small></article>)}</section>
     <div className="bang-tieu-de-nho"><h2>Chức năng của bạn</h2><span>Cập nhật lúc {new Date(data.updatedAt).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</span></div>
     <section className="bang-cac-muc" aria-label="Danh mục chức năng">{data.modules.map(module=><Link key={module.slug} href={`${duongDanKhongGian(area)}/${module.slug}`}><span className="bang-bieu-tuong"><Leaf size={20}/></span><h3>{module.title}</h3><p>Xem dữ liệu trong phạm vi được phép</p><span className="bang-mo-muc">Mở danh sách<ArrowRight size={16}/></span></Link>)}</section>
-    <p className="bang-che-do"><Info size={17}/>{area==='quan-tri'?'Quản lý lớp, trẻ, phụ huynh và dị ứng trong các mục hồ sơ.':area==='ban-giam-hieu'?'Bạn có thể duyệt hoặc trả lại phiên bản đang chờ duyệt.':area==='giao-vien'?'Bạn có thể sửa điểm danh và mức ăn đã lưu trong lớp phụ trách.':'Các danh mục hiện hỗ trợ tra cứu dữ liệu đã lưu.'}</p>
+    <p className="bang-che-do"><Info size={17}/>{area==='quan-tri'?'Quản lý lớp, trẻ, phụ huynh và dị ứng trong các mục hồ sơ.':area==='ban-giam-hieu'?'Bạn có thể duyệt hoặc trả lại phiên bản đang chờ duyệt.':area==='giao-vien'?'Bạn có thể sửa điểm danh và mức ăn đã lưu trong lớp phụ trách.':area==='dinh-duong'?'Bạn có thể thêm nguyên liệu, cập nhật dưỡng chất và khai báo chất gây dị ứng.':'Các danh mục hiện hỗ trợ tra cứu dữ liệu đã lưu.'}</p>
   </>;
 }
 
@@ -37,6 +38,20 @@ export async function hienThiDanhMuc(area:KhongGian,section:string,searchParams:
   const config=KHONG_GIAN[area];const sections:Record<string,string>=config.sections;
   if(!Object.hasOwn(sections,section))notFound();
   const raw=await searchParams;const filters:BoLoc={};
+  if (section === 'nguyen-lieu' && (area === 'dinh-duong' || area === 'nha-bep')) {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(raw)) {
+      if (key === '_rsc') continue;
+      if (!['page','q','category','status'].includes(key) || typeof value !== 'string') return loiDuLieu(new LoiApi(400));
+      if (value) query.set(key, value);
+    }
+    const path = duongDanKhongGian(area) + '/nguyen-lieu';
+    try {
+      const data = await docDuLieu<DanhSachNguyenLieu>(path + '?' + query);
+      return <BangNguyenLieu key={path + query} path={path} data={data} filters={Object.fromEntries(query)}
+        canEdit={area === 'dinh-duong' && !data.readOnly} />;
+    } catch (error) { return loiDuLieu(error); }
+  }
   for(const [key,value]of Object.entries(raw)){
     if(key==='_rsc')continue;
     if(!['page','q','childId','classroomId'].includes(key)||typeof value!=='string')return loiDuLieu(new LoiApi(400));
@@ -44,7 +59,7 @@ export async function hienThiDanhMuc(area:KhongGian,section:string,searchParams:
   }
   let data;
   try{
-    const loader=['thuc-don','thuc-don-da-duyet','duyet-thuc-don','canh-bao','nguyen-lieu','mon-an','khau-phan','du-tru','chi-phi'].includes(section)?layDuLieuThucDon:
+    const loader=['thuc-don','thuc-don-da-duyet','duyet-thuc-don','canh-bao','mon-an','khau-phan','du-tru','chi-phi'].includes(section)?layDuLieuThucDon:
       ['lop-hoc','tre-em','lien-ket-phu-huynh-tre','lop-cua-toi','con-cua-toi'].includes(section)?layDuLieuTreEm:
       ['diem-danh','bao-nghi','chot-suat','tinh-trang-an'].includes(section)?layDuLieuDiemDanh:
       ['chuan-bi-bua-an','kho','nha-cung-cap','kiem-thuc-luu-mau'].includes(section)?layDuLieuKho:

@@ -32,7 +32,19 @@ export async function luuHoSo(kind:Loai, op:Lenh, data:Record<string,string>) {
   return ghi('/ho-so/'+kind+'/'+op,data);
 }
 
-async function ghi(path:string, data:Record<string,unknown>) {
+export async function luuNguyenLieu(id: string | null, data: Record<string, unknown>) {
+  await yeuCauVaiTro('dinh-duong');
+  if (id !== null && (typeof id !== 'string' || !/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(id))) {
+    return { field: 'form', message: 'Mã nguyên liệu không hợp lệ.' };
+  }
+  let field = 'form';
+  const message = await ghi('/bang-dieu-khien/dinh-duong/nguyen-lieu/' + (id ?? 'them'), data, code => {
+    if (code.startsWith('INGREDIENT_')) field = code.slice('INGREDIENT_'.length);
+  });
+  return message ? { field, message } : null;
+}
+
+async function ghi(path:string, data:Record<string,unknown>, onErrorCode?: (code: string) => void) {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const origin = (await headers()).get('origin');
   if (!origin || !token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return 'Vui lòng tải lại trang và đăng nhập lại.';
@@ -47,6 +59,7 @@ async function ghi(path:string, data:Record<string,unknown>) {
   if ([401,423].includes(response.status)) redirect('/dang-nhap?reason=session');
   if (!response.ok) {
     const error = await response.json().catch(()=>null);
+    if (typeof error?.code === 'string') onErrorCode?.(error.code);
     if (response.status === 403 && error?.code !== 'SELF_APPROVAL') redirect('/khong-co-quyen');
     if ([400,403,404,409].includes(response.status) && typeof error?.message === 'string') return error.message as string;
     return 'Chưa thể lưu dữ liệu. Hãy tải lại trang và thử lại.';
